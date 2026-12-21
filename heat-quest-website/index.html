@@ -15,6 +15,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<!-- Visitor statistics (GoatCounter: no cookies, no personal data). Dashboard: https://saxor.goatcounter.com -->
+<script data-goatcounter="https://saxor.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c131a);--ink:light-dark(#0e1a24,#e7edf2);--mut:light-dark(#566673,#9cadba);--pan:light-dark(#f1f3f5,#15202a);--line:light-dark(#d5dce3,#2a3946);--band:light-dark(#0b4f8a,#0b2d4e);--hot:light-dark(#d93a24,#ff6b53);--cold:light-dark(#0b63c5,#62adff);--hotbg:light-dark(#fdece9,#3a1a16);--coldbg:light-dark(#e6effa,#12263d);--foul:light-dark(#9a6a2f,#c79552)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -183,6 +185,8 @@ const rnd=(a,b,s=1)=>+(Math.round((a+Math.random()*(b-a))/s)*s).toFixed(6);
 const fm=(v,s)=>{if(!isFinite(v))return'—';const a=Math.abs(v);if(a!==0&&(a>=1e5||a<1e-3)){const e=Math.floor(Math.log10(a));const m=+(v/10**e).toPrecision(s||3);return m+'\\times10^{'+e+'}'}if(!s)s=a>=1000?4:3;return String(+v.toPrecision(s))};
 const lmtd=(a,b)=>Math.abs(a-b)<1e-9?a:(a-b)/Math.log(a/b);
 const rid=()=>Math.random().toString(36).slice(2,8);
+const GC=new Set();
+const gc=(p,t)=>{if(GC.has(p))return;try{const g=window.goatcounter;if(g&&typeof g.count==='function'){g.count({path:p,title:t||p,event:true});GC.add(p)}}catch(e){}};
 
 /* ===== heat exchanger math ===== */
 const F1=(P,R)=>{if(P<=0)return 1;if(P>=1)return NaN;if(Math.abs(R-1)<1e-6){const s=Math.SQRT2,a=(2-P*(2-s))/(2-P*(2+s));return a>0?(s*P/(1-P))/Math.log(a):NaN}const s=Math.hypot(R,1),x=(1-P)/(1-P*R),a=(2-P*(R+1-s))/(2-P*(R+1+s));if(x<=0||a<=0)return NaN;return (s/(R-1))*Math.log(x)/Math.log(a)};
@@ -799,7 +803,7 @@ async function initCloud(){try{const c=window.claude;if(!c||typeof c.use!=='func
  if(snap&&(snap.exists||!snap.metadata.fromCache)){cloud.ok=true;saveLocal();save()}
  chips();if(view.scr==='home')home();
  if(cloud.owner)watchCounts();else mark(false)}catch(e){}}
-function mark(played){if(!cloud.db||!cloud.uid||cloud.owner)return;cloud.chain=cloud.chain.then(async()=>{try{const r=cloud.db.doc('plays/'+cloud.uid);if(cloud.seen===undefined){const s=await wait(r.get(),10000);if(!s||(!s.exists&&s.metadata.fromCache))return;cloud.seen=s.exists?!!s.data().played:false;if(!s.exists)await r.set({played:false})}if(played&&cloud.seen===false){cloud.seen=true;await r.set({played:true})}}catch(e){}})}
+function mark(played){if(played)gc('played','Played: answered a question');if(!cloud.db||!cloud.uid||cloud.owner)return;cloud.chain=cloud.chain.then(async()=>{try{const r=cloud.db.doc('plays/'+cloud.uid);if(cloud.seen===undefined){const s=await wait(r.get(),10000);if(!s||(!s.exists&&s.metadata.fromCache))return;cloud.seen=s.exists?!!s.data().played:false;if(!s.exists)await r.set({played:false})}if(played&&cloud.seen===false){cloud.seen=true;await r.set({played:true})}}catch(e){}})}
 function watchCounts(){try{cloud.db.collection('plays').onSnapshot(sn=>{cloud.counts={o:sn.size,p:sn.docs.filter(d=>d.data()&&d.data().played).length};const a=$('#aud');if(a)a.outerHTML=audHTML()},()=>{})}catch(e){}}
 const audHTML=()=>cloud.owner?`<div class="aud" id="aud"><div><b class="n">${cloud.counts?cloud.counts.o:'…'}</b> people opened your game · <b class="n">${cloud.counts?cloud.counts.p:'…'}</b> played at least one step</div><div class="note">Only you see this. It counts people signed in to claude.ai who have permission to save in this artifact (Contributor access or above). Visitors on a view-only link can't be counted, and you aren't counted.</div></div>`:'<div id="aud"></div>';
 
@@ -839,7 +843,7 @@ function home(){view={scr:'home'};run=null;setMini(false);drawMap();const p=next
  <div class="howto"><div><b>Learn, then solve.</b> Each level teaches with diagrams and charts, then sets full exam problems. Every step carries marks, like your paper.</div><div><b>Marking.</b> Full marks on the first try, half after one wrong try or a hint. Each step then shows the working: equation, numbers, result. Every problem ends with a model answer laid out like the answer sheets.</div><div><b>Bonus theory.</b> Written questions marked against key points, worth bonus marks only, as on your assessment. Type 13500, 1.35e4 or 1.35x10^4; answers within about 2 % count.</div></div>
  <div class="row" style="margin-top:16px;justify-content:space-between"><button class="lnk" type="button" id="h-open">${S.open?'Lock levels in order again':'Open all levels (revision mode)'}</button><button class="lnk" type="button" id="h-reset" style="color:var(--hot)">Reset progress</button></div>
  <div class="pop" id="h-conf" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="h-conf-t" aria-describedby="h-conf-d"><h3 id="h-conf-t">Reset your progress?</h3><p id="h-conf-d">Are you sure you want to reset all your progress? You won't be able to restore it afterwards.</p><div class="row"><button type="button" class="btn hot" id="h-conf-yes">Yes, I'm sure</button><button type="button" class="btn ghost" id="h-conf-no">No, I don't want to</button></div></div></div>
- <p class="note">Your progress is saved in this browser on this device. Tip: on a phone, use “Add to Home Screen” to install Heat Quest as an app.</p>`;
+ <p class="note">Your progress is saved in this browser on this device. Visits are counted anonymously (no cookies, no personal data). Tip: on a phone, use “Add to Home Screen” to install Heat Quest as an app.</p>`;
  $('#h-next').onclick=()=>{const q=nextLvl();q<LV.length?openLevel(q):examIntro()};
  $('#h-vault').onclick=vault;$('#h-lab').onclick=lab;$('#h-arena').onclick=arena;
  $('#h-open').onclick=()=>{S.open=!S.open;save();home()};
@@ -858,7 +862,7 @@ function wireTabs(i){app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=
 const figHTML=k=>FIG[k]?`<div class="fig">${FIG[k]()}</div>`:'';
 const plotHTML=k=>PLOT[k]?`<div class="fig">${PLOT[k]()}</div>`:'';
 
-function openLevel(i){view={scr:'level',i};setMini(true);const Lv=LV[i];let c=0;const nC=Lv.learn.length+1;
+function openLevel(i){view={scr:'level',i};setMini(true);gc('level-'+(i+1)+'-opened','Level '+(i+1)+' opened: '+LV[i].n);const Lv=LV[i];let c=0;const nC=Lv.learn.length+1;
  const draw=()=>{if(c<Lv.learn.length){const cd=Lv.learn[c];
    app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+`<div class="dots">${Array.from({length:nC},(_,k)=>`<i class="${k<=c?'on':''}"></i>`).join('')}</div><article class="card"><h3>${tx(cd.h)}</h3>${cd.fig?figHTML(cd.fig):''}${cd.plot?plotHTML(cd.plot):''}${cd.b?`<p>${tx(cd.b)}</p>`:''}${(cd.f||[]).map(f=>`<div class="fx">${K(f,true)}</div>`).join('')}${cd.l?`<ul>${cd.l.map(x=>`<li>${tx(x)}</li>`).join('')}</ul>`:''}<div class="chs"></div>${cd.t?`<div class="tip"><b>Exam tip.</b> ${tx(cd.t)}</div>`:''}</article>`+nav();
    if(cd.ch){const box=app.querySelector('.chs');cd.ch.forEach(k=>box.append(chart(k,{})))}}
@@ -884,6 +888,7 @@ function playNext(){const r=run;scrollTo(0,0);if(r.k>=r.items.length)return fini
 function finish(){const r=run,pct=r.max?r.pts/r.max:0,st=r.max?(pct>=.9?3:pct>=.7?2:pct>=.4?1:0):0;
  if(r.mode==='level'){const o=S.lv[r.i]||{};if(r.thOnly)S.lv[r.i]=Object.assign({st:0,best:0},o,{bonus:Math.max(r.b,o.bonus||0)});else S.lv[r.i]={st:Math.max(st,o.st||0),best:Math.max(Math.round(pct*100),o.best||0),bonus:Math.max(r.b,o.bonus||0)}}
  if(r.mode==='exam')S.exam=Math.max(Math.round(pct*100),S.exam||0);
+ if(r.mode==='level'&&!r.thOnly)gc('level-'+(r.i+1)+'-finished','Level '+(r.i+1)+' finished: '+LV[r.i].n);if(r.mode==='exam')gc('exam-finished','Final exam finished');
  save();chips();
  const stars=`<svg viewBox="0 0 120 40" aria-label="${st} of 3 stars">${[0,1,2].map(k=>{let p='';for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,rr=j%2?7:16;p+=(j?'L':'M')+(20+k*40+rr*Math.cos(a)).toFixed(1)+' '+(21+rr*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${st>k?'var(--hot)':'var(--line)'}"/>`}).join('')}</svg>`;
  const nextLv=r.mode==='level'&&r.i<LV.length-1;
@@ -989,14 +994,14 @@ function lab(){view={scr:'lab'};setMini(true);let k='F1';
 /* ===== arena ===== */
 function arena(){view={scr:'arena'};setMini(true);run=null;const g6=Object.entries(G).filter(([,g])=>g.c===6),g11=Object.entries(G).filter(([,g])=>g.c===11);
  app.innerHTML=head('Practice arena','Full exam-style problems with fresh numbers')+`<p class="note" style="margin-top:0">Chapter 6: convection</p><div class="pick">${g6.map(([id,g])=>`<button type="button" data-g="${id}">${g.n}</button>`).join('')}</div><p class="note">Chapter 11: heat exchangers</p><div class="pick">${g11.map(([id,g])=>`<button type="button" data-g="${id}">${g.n}</button>`).join('')}</div><div id="ar"></div>`;
- const go=id=>{document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===id));const box=$('#ar');box.innerHTML='';renderProblem(G[id].f(),box,'arena',(p,m)=>{const n=document.createElement('div');n.className='nav';n.innerHTML=`<span class="note">${p} / ${m} marks</span><button type="button" class="btn hot">New numbers →</button>`;box.append(n);n.querySelector('button').onclick=()=>{go(id);box.scrollIntoView({block:'start'})}},p=>{S.xp+=p;save();chips();mark(true)})};
+ const go=id=>{gc('practice','Practice arena used');document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===id));const box=$('#ar');box.innerHTML='';renderProblem(G[id].f(),box,'arena',(p,m)=>{const n=document.createElement('div');n.className='nav';n.innerHTML=`<span class="note">${p} / ${m} marks</span><button type="button" class="btn hot">New numbers →</button>`;box.append(n);n.querySelector('button').onclick=()=>{go(id);box.scrollIntoView({block:'start'})}},p=>{S.xp+=p;save();chips();mark(true)})};
  document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>go(b.dataset.g));scrollTo(0,0);snap()}
 
 /* ===== exam ===== */
 function examIntro(){view={scr:'exam'};setMini(true);
  app.innerHTML=head('Final exam','Same ideas, different numbers')+`<div class="card"><h3>Four calculation questions + one bonus</h3><ul><li>Q1 convection (profile, average $h$, laminar/turbulent plate or similarity); Q2 LMTD sizing or a condenser; Q3 correction factor $F$ or ε-NTU; Q4 a fouling performance test.</li><li>Every step is marked, plus 1 mark for set-up (schematic and assumptions), just like your paper.</li><li>One try per answer, no hints. Charts are provided where you need them; the working appears after each step.</li><li>A written theory question at the end for bonus marks.</li></ul>${S.exam!=null?`<p>Your best so far: <b>${S.exam}%</b></p>`:''}<button type="button" class="btn hot" id="ex-go">Start the exam →</button></div>`.replace(/\$([^$]+)\$/g,(m,a)=>K(a,false));
  $('#ex-go').onclick=examStart;scrollTo(0,0);snap()}
-function examStart(){const groups=[['prof','poly','mix','sim','pow'],['counter','parallel','cond'],['ffac','erate','esize'],['foul']];const th=[];LV.forEach(L=>L.th.forEach(q=>th.push(q)));
+function examStart(){gc('exam-started','Final exam started');const groups=[['prof','poly','mix','sim','pow'],['counter','parallel','cond'],['ffac','erate','esize'],['foul']];const th=[];LV.forEach(L=>L.th.forEach(q=>th.push(q)));
  run={mode:'exam',items:[...groups.map(g=>({k:'p',P:G[pick(g)].f()})),{k:'t',Q:pick(th)}],k:0,pts:0,max:0,b:0,bmax:0,miss:[]};playNext()}
 
 /* ===== hot reload + boot ===== */
