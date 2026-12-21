@@ -165,6 +165,16 @@ textarea{font:inherit;font-size:16px;width:100%;border-radius:12px;border:2px so
 .pick button[aria-pressed=true]{background:var(--hot);color:#fff}
 .note{font-size:14px;color:var(--mut)}
 [hidden]{display:none!important}
+.rtry{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+.btn.retry{background:var(--hot);color:#fff}
+.clask{margin-top:12px}
+.askbtn{border:0;border-radius:999px;padding:9px 16px;min-height:44px;background:var(--coldbg);color:var(--cold);font-weight:700}
+.askbtn[aria-expanded=true]{background:var(--cold);color:#fff}
+.askp{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}
+.askp textarea{margin:6px 0 8px}
+.clask a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.askn{margin:10px 0 0}
+.askpre{white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--pan);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto;margin:8px 0 0}
 details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;max-width:90vw;z-index:9;display:none}
 </style>
@@ -787,6 +797,364 @@ function gFoul(){for(let k=0;k<200;k++){const mh=rnd(.1,2,.1),cph=pick([2166,233
   sch:()=>schHE({ty:'counter',h:{n:'Oil',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`A = ${Ar} m², U_d = ${Ud} W/m²K`}),find:[R`$U$, $R''_f$, % reduction`],as:AS_HE.slice(0,4),
   steps:[{t:R`$q$`,m:2,u:'W',a:q,tol:.01,f:R`q=\dot m_hc_{p,h}(T_{h,i}-T_{h,o})`,s:R`=${mh}\times${cph}\times${Thi-Tho}`,r:R`=${fm(q)}\ \text{W}`},{t:R`$T_{c,o}$`,m:2,u:'°C',a:Tco,abs:.6,f:R`T_{c,o}=T_{c,i}+\frac q{\dot m_cc_{p,c}}`,s:R`=${Tci}+\frac{${fm(q)}}{${mc}\times4178}`,r:R`=${fm(Tco)}^\circ\text{C}`},{t:R`$\Delta T_{lm}$`,m:2,u:'°C',a:d,tol:.02,f:R`\Delta T_{lm}=\frac{\Delta T_1-\Delta T_2}{\ln(\Delta T_1/\Delta T_2)}`,s:R`=\frac{(${Thi}-${fm(Tco)})-(${Tho}-${Tci})}{\ln[(${Thi}-${fm(Tco)})/(${Tho}-${Tci})]}`,r:R`=${fm(d)}^\circ\text{C}`},{t:R`Actual $U$`,m:2,u:'W/m²K',a:U,tol:.02,f:R`U=\frac q{A\Delta T_{lm}}`,s:R`=\frac{${fm(q)}}{${Ar}\times${fm(d)}}`,r:R`=${fm(U)}\ \text{W/m}^2\text{K}`},{t:R`$R''_f$`,m:2,u:'m²K/W',a:Rf,tol:.05,f:R`R''_f=\frac1U-\frac1{U_d}`,s:R`=\frac1{${fm(U)}}-\frac1{${Ud}}`,r:R`=${fm(Rf)}\ \text{m}^2\text{K/W}`},{t:'% reduction',m:1,u:'%',a:100*(Ud-U)/Ud,abs:1,f:R`\frac{U_d-U}{U_d}`,s:R`=\frac{${Ud}-${fm(U)}}{${Ud}}`,r:R`=${fm(100*(Ud-U)/Ud)}\%`}],cm:R`Compare with Table 11.1 to judge whether this much fouling is plausible for the fluids.`}}return gFoul()}
 
+/* ===== same question, new numbers: variants of the level problems ===== */
+const NEWN=' · new numbers';
+const kAir=Tc=>{const t=[[0,.02364],[10,.02439],[20,.02514],[30,.02588],[40,.02662],[50,.02735],[60,.02808],[70,.02881],[80,.02953],[90,.03024],[100,.03095],[120,.03235],[140,.03374],[160,.03511],[180,.03646],[200,.03779]];for(let i=1;i<t.length;i++)if(Tc<=t[i][0]){const [a,ka]=t[i-1],[b,kb]=t[i];return +(ka+(kb-ka)*(Tc-a)/(b-a)).toFixed(5)}return t[t.length-1][1]};
+const nstep=(range,n)=>{const raw=range/n,mg=10**Math.floor(Math.log10(raw)),z=raw/mg;return (z<1.5?1:z<3?2:z<7?5:10)*mg};
+const nmax=(v,st)=>Math.ceil(v/st-1e-9)*st;
+const invE=(fn,e,C)=>{let lo=1e-4,hi=8;if(!(fn(hi,C)>e))return NaN;for(let i=0;i<70;i++){const m=(lo+hi)/2;if(fn(m,C)<e)lo=m;else hi=m}return (lo+hi)/2};
+const mm=v=>Math.round(v*1e6)/1e6;
+const PWL=[{m:-.5,ms:'-1/2',e:'1/2',d:'laminar forced convection over a flat plate',n:'2',t:'Laminar forced convection on a flat plate'},{m:-.25,ms:'-1/4',e:'3/4',d:'laminar free convection from a heated vertical surface',n:'4/3',t:'Laminar free convection on a vertical plate'},{m:-.2,ms:'-0.2',e:'0.8',d:'turbulent flow over a flat plate (taken as turbulent from the leading edge)',n:'1.25',t:'Turbulent flow over a flat plate'},{m:-.1,ms:'-0.1',e:'0.9',d:'flow over a flat plate with an extremely rough surface',n:'1.11',t:'An extremely rough flat plate'}];
+const NUC=[{c:'0.332',b:.5,d:'laminar flow over a smooth flat plate'},{c:'0.0296',b:.8,d:'turbulent flow over a smooth flat plate'},{c:'0.04',b:.9,d:'flow over a flat plate with a very rough surface'}];
+const VB={};
+
+/* ---- level 1 ---- */
+VB['0-0']={r:()=>({h:pick([20,40,50,80,100,150,200,250]),Lc:pick([0.5,1,2,4,5,8,10]),k:pick([0.15,0.6,15,50,100,200,400]),ka:pick([0.024,0.026,0.028,0.03])}),
+ b:({h,Lc,k,ka})=>{const N1=h*Lc/k,N2=h*Lc/ka,hc=k/Lc;if(N1<1.2)return null;return{
+ st:R`A fluid flows over a flat plate with characteristic length $L_c=${Lc}$ m, and the heat transfer coefficient is $h=${h}$ W/m²K. (a) Find $Nu$ if the fluid has $k_f=${k}$ W/m·K. (b) Find $Nu$ if the fluid is air with $k_f=${ka}$ W/m·K. (c) For case (a), what $h$ would correspond to pure conduction across the fluid layer?`,
+ sch:()=>schPlate({fl:'Fluid',top:`h = ${h} W/m²K`,L:`${Lc} m`,lines:[`(a) k_f = ${k} W/m·K`,`(b) air, k_f = ${ka} W/m·K`]}),
+ steps:[
+ {t:R`Nusselt number with $k_f=${k}$ W/m·K`,m:2,u:'',a:N1,f:R`Nu=\frac{hL_c}{k_f}`,s:R`=\frac{${h}\times${Lc}}{${k}}`,r:R`=${fm(N1)}`,w:R`$Nu=${fm(N1)}>1$: convection beats conduction alone through the same fluid layer by that factor.`},
+ {t:R`Nusselt number for air, $k_f=${ka}$ W/m·K`,m:2,u:'',a:N2,tol:.03,f:R`Nu=\frac{hL_c}{k_f}`,s:R`=\frac{${h}\times${Lc}}{${ka}}`,r:R`=${fm(N2)}`,w:R`Same $h$ in a poor conductor: convection dominates hugely ($Nu\gg1$).`},
+ {t:R`$h$ that gives $Nu=1$ in case (a)`,m:1,u:'W/m²K',a:hc,f:R`Nu=1\ \Rightarrow\ h=\frac{k_f}{L_c}`,s:R`=\frac{${k}}{${Lc}}`,r:R`=${fm(hc)}\ \text{W/m}^2\text{K}`,w:R`At $Nu=1$ the moving fluid does no better than pure conduction.`}]}}};
+VB['0-1']={r:()=>({Ar:pick([0.5,1,1.5,2,3,4]),Ts:rnd(50,120,5),Ti:rnd(15,30,5),hf:rnd(15,60,5),hn:rnd(3,10,1)}),
+ b:({Ar,Ts,Ti,hf,hn})=>{const dT=Ts-Ti,qf=hf*Ar*dT,qn=hn*Ar*dT;return{
+ st:R`A plate of area $A=${Ar}$ m² is held at $T_s=${Ts}$ °C in air at $T_\infty=${Ti}$ °C. With a fan running, $h=${hf}$ W/m²K. With the fan off (natural convection), $h=${hn}$ W/m²K. Find the heat rate and flux with the fan on, the heat rate with the fan off, and the ratio of the two rates.`,
+ steps:[
+ {t:'Heat rate with the fan (forced)',m:2,u:'W',a:qf,f:R`q=hA(T_s-T_\infty)`,s:R`=${hf}\times${Ar}\times(${Ts}-${Ti})`,r:R`=${fm(qf)}\ \text{W}`},
+ {t:'Heat flux with the fan',m:1,u:'W/m²',a:hf*dT,f:R`q''=\frac qA=h(T_s-T_\infty)`,s:R`=${hf}\times${dT}`,r:R`=${fm(hf*dT)}\ \text{W/m}^2`},
+ {t:'Heat rate with the fan off (natural)',m:1,u:'W',a:qn,f:R`q=hA(T_s-T_\infty)`,s:R`=${hn}\times${Ar}\times${dT}`,r:R`=${fm(qn)}\ \text{W}`},
+ {t:'Ratio forced / natural',m:1,u:'',a:hf/hn,f:R`\frac{q_{forced}}{q_{natural}}=\frac{h_{forced}}{h_{natural}}`,s:R`=\frac{${hf}}{${hn}}`,r:R`=${fm(hf/hn)}`}]}}};
+
+/* ---- level 2 ---- */
+VB['1-0']={r:()=>({Ti:rnd(15,30,5),Ts:rnd(80,200,10),a:rnd(1500,6000,100)}),
+ b:({Ti,Ts,a,k})=>{const Tf=(Ts+Ti)/2;k=k||kAir(Tf);const dT=Ts-Ti,g=-a*dT,q=k*a*dT,h=k*a;return{
+ st:R`During the flow of air at ${Ti} °C over a plate surface maintained at ${Ts} °C, the dimensionless temperature profile within the air layer is $\dfrac{T-T_\infty}{T_s-T_\infty}=e^{-${a}y}$, where $y$ is the distance from the surface in m. Determine the heat flux on the plate surface and the convection heat transfer coefficient. ($k_f=${k}$ W/m·K.)`,
+ sch:()=>schPlate({fl:'Air',top:`T∞ = ${Ti} °C`,ts:`Tₛ = ${Ts} °C`,lines:[`(T − T∞)/(Tₛ − T∞) = e^(−${a}y)`]}),
+ pr:R`Air at $T_{avg}=(${Ts}+${Ti})/2=${fm(Tf)}$ °C: $k_f=${k}$ W/m·K.`,
+ steps:[
+ {t:'Film (average) temperature for properties',m:1,u:'°C',a:Tf,f:R`T_{avg}=\frac{T_s+T_\infty}{2}`,s:R`=\frac{${Ts}+${Ti}}{2}`,r:R`=${fm(Tf)}^\circ\text{C}`},
+ {t:'Wall temperature gradient',m:2,u:'°C/m',a:g,h:R`$T=T_\infty+(T_s-T_\infty)e^{-${a}y}$; differentiate and set $y=0$.`,f:R`\left.\frac{\partial T}{\partial y}\right|_{y=0}=(T_s-T_\infty)(-${a})e^{0}`,s:R`=(${Ts}-${Ti})(-${a})`,r:R`=${fm(g)}\ {}^\circ\text{C/m}`},
+ {t:'Surface heat flux',m:2,u:'W/m²',a:q,f:R`q''=-k_f\left.\frac{\partial T}{\partial y}\right|_{y=0}`,s:R`=-${k}\times(${fm(g)})`,r:R`=${fm(q)}\ \text{W/m}^2`,w:R`Conduction in the still fluid layer at the wall carries all the heat.`},
+ {t:'Heat transfer coefficient',m:2,u:'W/m²K',a:h,f:R`h=\frac{q''}{T_s-T_\infty}`,s:R`=\frac{${fm(q)}}{${Ts}-${Ti}}`,r:R`=${fm(h)}\ \text{W/m}^2\text{K}`}],
+ cm:R`Shortcut for an $e^{-ay}$ profile: $h=k_f\,a=${k}\times${a}=${fm(h)}$ W/m²K.`}}};
+VB['1-1']={r:()=>({Ti:rnd(10,30,5),Ts:rnd(60,150,10),b:rnd(200,900,50),Ln:pick([2,3,4,5,6])}),
+ b:({Ti,Ts,b,Ln,k})=>{const Tf=(Ts+Ti)/2;k=k||kAir(Tf);const dT=Ts-Ti,C=k*b,hL=C*Ln,hb=C*Ln/2,yt=nstep(hL,5);return{
+ st:R`Air at ${Ti} °C moves over a flat plate of length $L=${Ln}$ m with surface temperature ${Ts} °C. The temperature distribution is $T(x,y)=${Ti}+${dT}\,e^{-${b}xy}$. Determine $h_x$, plot it over $x$, and evaluate the average heat transfer coefficient for the plate.`,
+ sch:()=>schPlate({fl:'Air',top:`T∞ = ${Ti} °C`,ts:`Tₛ = ${Ts} °C`,L:`${Ln} m`,lines:[`T(x,y) = ${Ti} + ${dT} e^(−${b}xy)`]}),
+ pr:R`Air at $(${Ts}+${Ti})/2=${fm(Tf)}$ °C: $k_f=${k}$ W/m·K.`,
+ steps:[
+ {t:'Film temperature',m:1,u:'°C',a:Tf,f:R`T_{avg}=\frac{T_s+T_\infty}{2}`,s:R`=\frac{${Ts}+${Ti}}{2}`,r:R`=${fm(Tf)}^\circ\text{C}`},
+ {t:R`Wall gradient at $x=1$ m`,m:2,u:'°C/m',a:-dT*b,h:R`$\partial T/\partial y=${dT}(-${b}x)e^{-${b}xy}$`,f:R`\left.\frac{\partial T}{\partial y}\right|_{y=0}=-${dT}\times${b}\,x`,s:R`=${fm(-dT*b)}\times1`,r:R`=${fm(-dT*b)}\ {}^\circ\text{C/m}`},
+ {t:R`Constant $C$ in $h_x=Cx$`,m:2,u:'W/m³K',a:C,tol:.02,f:R`h_x=\frac{-k_f(\partial T/\partial y)_0}{T_s-T_\infty}`,s:R`=\frac{${k}\,(${dT}\times${b})\,x}{${Ts}-${Ti}}`,r:R`=${fm(C,4)}\,x`},
+ {t:R`Local $h$ at the trailing edge, $x=${Ln}$ m`,m:1,u:'W/m²K',a:hL,f:R`h_L=${fm(C,4)}\times${Ln}`,s:'',r:R`=${fm(hL)}\ \text{W/m}^2\text{K}`},
+ {t:R`Average $\bar h$ over the plate`,m:3,u:'W/m²K',a:hb,tol:.02,f:R`\bar h=\frac1L\int_0^Lh_x\,dx=\frac{${fm(C,4)}}{${Ln}}\int_0^{${Ln}}x\,dx`,s:R`=\frac{${fm(C,4)}}{${Ln}}\cdot\frac{${Ln}^2}{2}`,r:R`=${fm(hb)}\ \text{W/m}^2\text{K}`}],
+ plot:()=>plot({xr:[0,Ln],yr:[0,nmax(hL*1.08,yt)],xt:1,yt,xl:'x (m)',yl:'h (W/m²K)',se:[{f:x=>C*x,c:'h',lb:`hₓ = ${fm(C,4)}x`,lx:Ln*.62,ly:20},{f:()=>hb,c:'c',d:'7 5',lb:`h̄ = ${fm(hb)}`,lx:Ln*.08}],lab:'Local h grows linearly; the average is half the trailing-edge value'}),
+ cm:R`Unusually, $h_x$ rises linearly (0 at the leading edge to ${fm(hL)} W/m²K), so $\bar h=h_L/2=${fm(hb)}$ W/m²K.`}}};
+VB['1-2']={r:()=>({Ti:rnd(340,460,10),un:rnd(2000,8000,500)}),
+ b:({Ti,un})=>{const g=(Ti-300)*0.7*un,q=-0.0263*g,h=q/(300-Ti);return{
+ st:R`In an application with air flowing over a heated surface, the boundary layer temperature distribution is $\dfrac{T-T_s}{T_\infty-T_s}=1-e^{-Pr\,(u_\infty y/\nu)}$, with $Pr=0.7$, $T_\infty=${Ti}$ K, $T_s=300$ K and $u_\infty/\nu=${un}$ m⁻¹. What is the surface heat flux? (Air at 300 K: $k=0.0263$ W/m·K.)`,
+ sch:()=>schPlate({fl:'Air',top:`T∞ = ${Ti} K, u∞/ν = ${un} 1/m`,ts:'Tₛ = 300 K',lines:['Pr = 0.7']}),
+ steps:[
+ {t:'Wall temperature gradient',m:2,u:'K/m',a:g,h:R`$T=T_s+(T_\infty-T_s)[1-e^{-Pr u_\infty y/\nu}]$`,f:R`\left.\frac{\partial T}{\partial y}\right|_0=(T_\infty-T_s)\,Pr\,\frac{u_\infty}{\nu}\,e^{0}`,s:R`=(${Ti}-300)\times0.7\times${un}`,r:R`=${fm(g)}\ \text{K/m}`},
+ {t:R`Surface heat flux $q''_s$ (with sign)`,m:2,u:'W/m²',a:q,tol:.02,f:R`q''_s=-k\left.\frac{\partial T}{\partial y}\right|_0`,s:R`=-0.0263\times${fm(g)}`,r:R`=${fm(q)}\ \text{W/m}^2`},
+ {t:'Heat transfer coefficient',m:1,u:'W/m²K',a:h,f:R`h=\frac{q''_s}{T_s-T_\infty}`,s:R`=\frac{${fm(q)}}{300-${Ti}}`,r:R`=${fm(h)}\ \text{W/m}^2\text{K}`}]}}};
+
+/* ---- level 3 ---- */
+VB['2-0']={r:()=>({a:pick([5,8,10,12,15,20,25,30]),x:pick([0.5,1.5,2,3,4])}),
+ b:({a,x})=>{const hx=a*x**-.1,hb=hx/.9;return{
+ st:R`Experimental results for the local heat transfer coefficient for flow over a flat plate with an extremely rough surface fit $h_x(x)=a\,x^{-0.1}$, where $a$ is a coefficient (W/m$^{1.9}$·K) and $x$ (m) is the distance from the leading edge. (1) Develop an expression for $\bar h_x/h_x$. (2) Show qualitatively how $h_x$ and $\bar h_x$ vary with $x$. (3) For $a=${a}$, evaluate $h_x$ and $\bar h_x$ at $x=${x}$ m.`,
+ find:[R`$\bar h_x/h_x$`,R`Sketch of $h_x$ and $\bar h_x$`,R`Values at $x=${x}$ m for $a=${a}$`],
+ steps:[...LV[2].probs[0].steps.slice(0,2),
+ {t:R`$h_x$ at $x=${x}$ m ($a=${a}$)`,m:1,u:'W/m²K',a:hx,tol:.015,f:R`h_x=a\,x^{-0.1}`,s:R`=${a}\times${x}^{-0.1}`,r:R`=${fm(hx)}\ \text{W/m}^2\text{K}`},
+ {t:R`$\bar h_x$ at $x=${x}$ m`,m:1,u:'W/m²K',a:hb,tol:.015,f:R`\bar h_x=1.11\,h_x`,s:R`=1.111\times${fm(hx)}`,r:R`=${fm(hb)}\ \text{W/m}^2\text{K}`}]}}};
+VB['2-1']={r:()=>({c:pick(PWL),C:pick([2,4,5,8,10,20]),x:pick([0.25,0.5,2,3])}),
+ b:({c,C,x})=>{const hx=C*x**c.m,rt=1/(1+c.m),hb=hx*rt;return{ti:c.t,
+ st:R`For ${c.d}, the local convection coefficient may be expressed as $h_x=Cx^{${c.ms}}$, where $C$ depends on the fluid properties and is independent of $x$. Obtain an expression for $\bar h_x/h_x$, where $\bar h_x$ is the average coefficient between the leading edge ($x=0$) and $x$, and sketch $h_x$ and $\bar h_x$ against $x$. Then, for $C=${C}$ (SI units), evaluate $h_x$ and $\bar h_x$ at $x=${x}$ m.`,
+ sch:()=>schPlate({fl:'Fluid',top:c.d.split(' (')[0],ts:'Tₛ ≠ T∞',lines:[`hₓ = C x^(${c.ms}), C independent of x`]}),
+ find:[R`$\bar h_x/h_x$`,R`Sketch`,R`$h_x$ and $\bar h_x$ at $x=${x}$ m`],
+ as:[c.d[0].toUpperCase()+c.d.slice(1),R`$C$ independent of $x$`],
+ steps:[
+ {t:R`Ratio $\bar h_x/h_x$`,m:3,u:'',a:rt,tol:.01,f:R`\bar h_x=\frac1x\int_0^xh_x\,dx=\frac Cx\int_0^xx^{${c.ms}}dx`,s:R`=\frac Cx\cdot\frac{x^{${c.e}}}{${c.e}}=${c.n}\,Cx^{${c.ms}}`,r:R`=${c.n}\,h_x\ \Rightarrow\ \frac{\bar h_x}{h_x}=${c.n}`},
+ {t:'Pick the correct sketch',m:1,mc:['above','below','flat'],skm:c.m,w:R`$\bar h_x=${c.n}\,h_x$: same shape, above the local curve.`},
+ {t:R`$h_x$ at $x=${x}$ m`,m:1,u:'W/m²K',a:hx,tol:.015,f:R`h_x=Cx^{${c.ms}}`,s:R`=${C}\times${x}^{${c.ms}}`,r:R`=${fm(hx)}\ \text{W/m}^2\text{K}`},
+ {t:R`$\bar h_x$ at $x=${x}$ m`,m:1,u:'W/m²K',a:hb,tol:.015,f:R`\bar h_x=${c.n}\,h_x`,s:R`=${c.n}\times${fm(hx)}`,r:R`=${fm(hb)}\ \text{W/m}^2\text{K}`}],
+ cm:R`General rule: $h_x=Cx^{m}$ gives $\bar h_x/h_x=1/(m+1)$; here $m=${c.ms}$, so the ratio is ${c.n}.`}}};
+VB['2-2']={r:()=>({c:pick(NUC)}),
+ b:({c})=>{const n=mm(c.b-1);return{
+ st:R`Results of heat transfer for ${c.d} were correlated as $Nu_x=${c.c}\,Re_x^{${c.b}}Pr^{1/3}$, where $Nu_x$ is the local Nusselt number. Obtain an expression for the ratio of the average heat transfer coefficient to the local value, $\bar h_x/h_x$.`,
+ sch:()=>schPlate({fl:'Fluid, V',top:'T∞',ts:c.d.includes('rough')?'very rough plate':'smooth flat plate',lines:[`Nuₓ = ${c.c} Reₓ^${c.b} Pr^(1/3)`]}),
+ steps:[
+ {t:R`Exponent $n$ in $h_x\propto x^{n}$`,m:2,u:'',a:n,abs:.005,f:R`h_x=Nu_x\frac kx=\frac{${c.c}k}{x}\left(\frac{Vx}{\nu}\right)^{${c.b}}Pr^{1/3}`,s:R`=\underbrace{${c.c}k\left(\tfrac V\nu\right)^{${c.b}}Pr^{1/3}}_{C_1}\,x^{${c.b}-1}`,r:R`=C_1x^{${n}}`},
+ {t:R`Ratio $\bar h_x/h_x$`,m:3,u:'',a:1/c.b,tol:.01,f:R`\bar h_x=\frac1x\int_0^xC_1x^{${n}}dx`,s:R`=\frac{C_1}{x}\cdot\frac{x^{${c.b}}}{${c.b}}`,r:R`=${fm(1/c.b)}\,C_1x^{${n}}\ \Rightarrow\ \frac{\bar h_x}{h_x}=${fm(1/c.b)}`}],
+ cm:R`Rule: $Nu_x\propto Re_x^{\,b}$ → $\bar h_x/h_x=1/b$; here $1/${c.b}=${fm(1/c.b)}$.`}}};
+VB['2-3']={r:()=>{const a=rnd(.5,2,.1),b=rnd(5,15,.2),Ln=pick([2,2.5,3,4]),c=+(rnd(.3,.9,.05)*(a+b*Ln)/Ln**2).toFixed(2);return{a,b,c,Ln}},
+ b:({a,b,c,Ln})=>{const hL=a+b*Ln-c*Ln*Ln,hb=a+b*Ln/2-c*Ln*Ln/3;if(hL<=.5||hb<=0)return null;return{
+ st:R`Parallel flow of atmospheric air over a flat plate of length $L=${Ln}$ m is disrupted by an array of stationary rods placed in the flow path over the plate. Laboratory measurements of the local convection coefficient for $T_s>T_\infty$ are correlated by $h_x=${a}+${b}x-${c}x^2$ ($h_x$ in W/m²·K, $x$ in m). Evaluate the average convection coefficient $\bar h_L$ for the entire plate and the ratio $\bar h_L/h_L$ at the trailing edge.`,
+ sch:()=>schPlate({fl:'Air, V, T∞',top:'rods disturb the flow',ts:'Tₛ > T∞',L:`${Ln} m`,lines:[`hₓ = ${a} + ${b}x − ${c}x²`]}),
+ steps:[
+ {t:R`Local $h_L$ at the trailing edge`,m:1,u:'W/m²K',a:hL,tol:.02,f:R`h_L=${a}+${b}L-${c}L^2`,s:R`=${a}+${b}(${Ln})-${c}(${Ln})^2`,r:R`=${fm(hL)}\ \text{W/m}^2\text{K}`},
+ {t:R`Average $\bar h_L$`,m:3,u:'W/m²K',a:hb,tol:.02,f:R`\bar h_L=\frac1L\int_0^L(${a}+${b}x-${c}x^2)dx`,s:R`=\frac1L\left(${a}L+${fm(b/2,4)}L^2-${fm(c/3,4)}L^3\right)=${a}+${fm(b/2,4)}(${Ln})-${fm(c/3,4)}(${Ln})^2`,r:R`=${fm(hb)}\ \text{W/m}^2\text{K}`},
+ {t:R`Ratio $\bar h_L/h_L$`,m:1,u:'',a:hb/hL,tol:.02,f:R`\frac{\bar h_L}{h_L}`,s:R`=\frac{${fm(hb)}}{${fm(hL)}}`,r:R`=${fm(hb/hL)}`}],
+ cm:R`The rods make $h_x$ rise and then fall along the plate: integrate term by term, divide by $L$, then compare with the trailing-edge value.`}}};
+
+/* ---- level 4 ---- */
+VB['3-0']={r:()=>{const u=pick([0.5,0.8,1,1.2,1.5,2]);return{u,Ln:+(0.42879/u*rnd(1.3,2.4,.05)).toFixed(2)}},
+ b:({u,Ln})=>{const [W3,W5]=[{r:997,mu:855e-6,cl:395,ct:2330},{r:974,mu:365e-6,cl:477,ct:3600}].map(w=>{const cl=+(w.cl*u**.5).toPrecision(3),ct=+(w.ct*u**.8).toPrecision(3),xc=5e5*w.mu/(w.r*u),I1=cl/.5*xc**.5,I2=ct/.8*(Ln**.8-xc**.8);return{cl,ct,xc,I1,I2,hb:(I1+I2)/Ln}});if(Ln<W3.xc*1.15)return null;const yt=nstep(2.2*W5.hb,4);
+ return{
+ st:R`Water flows at $u_\infty=${u}$ m/s over a flat plate of length $L=${Ln}$ m. Consider two cases: water at about 300 K and at about 350 K. In the laminar and turbulent regions, $h_{lam}=C_{lam}x^{-0.5}$ and $h_{turb}=C_{turb}x^{-0.2}$ ($x$ in m). At 300 K, $C_{lam}=${W3.cl}$ W/m$^{1.5}$K and $C_{turb}=${W3.ct}$ W/m$^{1.8}$K; at 350 K, $C_{lam}=${W5.cl}$ and $C_{turb}=${W5.ct}$. Determine $\bar h$ over the plate for both temperatures. Use $Re_{x,c}=5\times10^5$.`,
+ sch:()=>schPlate({fl:`Water, u∞ = ${u} m/s`,top:'',ts:'',L:`${Ln} m`,xc:80+440*W3.xc/Ln,lines:['hₗₐₘ = C x^−0.5,  hₜᵤᵣ = C x^−0.2']}),
+ steps:[
+ {t:R`Critical length at 300 K`,m:2,u:'m',a:W3.xc,tol:.02,f:R`x_c=\frac{Re_{x,c}\,\mu}{\rho\,u_\infty}`,s:R`=\frac{5\times10^5\times855\times10^{-6}}{997\times${u}}`,r:R`=${fm(W3.xc)}\ \text{m}`},
+ {t:R`Laminar integral at 300 K`,m:2,u:'W/m·K',a:W3.I1,tol:.02,f:R`\int_0^{x_c}h_{lam}dx=\frac{C_{lam}}{0.5}x_c^{0.5}`,s:R`=\frac{${W3.cl}}{0.5}(${fm(W3.xc)})^{0.5}`,r:R`=${fm(W3.I1)}\ \text{W/m·K}`},
+ {t:R`Turbulent integral at 300 K`,m:2,u:'W/m·K',a:W3.I2,tol:.025,f:R`\int_{x_c}^Lh_{turb}dx=\frac{C_{turb}}{0.8}\left(L^{0.8}-x_c^{0.8}\right)`,s:R`=\frac{${W3.ct}}{0.8}\left(${Ln}^{0.8}-${fm(W3.xc)}^{0.8}\right)`,r:R`=${fm(W3.I2)}\ \text{W/m·K}`},
+ {t:R`Average $\bar h$ at 300 K`,m:2,u:'W/m²K',a:W3.hb,tol:.02,f:R`\bar h=\frac1L\left[\int_0^{x_c}h_{lam}dx+\int_{x_c}^Lh_{turb}dx\right]`,s:R`=\frac{${fm(W3.I1)}+${fm(W3.I2)}}{${Ln}}`,r:R`=${fm(W3.hb)}\ \text{W/m}^2\text{K}`},
+ {t:R`Critical length at 350 K`,m:1,u:'m',a:W5.xc,tol:.02,f:R`x_c=\frac{Re_{x,c}\,\mu}{\rho\,u_\infty}`,s:R`=\frac{5\times10^5\times365\times10^{-6}}{974\times${u}}`,r:R`=${fm(W5.xc)}\ \text{m}`},
+ {t:R`Average $\bar h$ at 350 K`,m:3,u:'W/m²K',a:W5.hb,tol:.02,f:R`\bar h=\frac1L\left[\frac{C_{lam}}{0.5}x_c^{0.5}+\frac{C_{turb}}{0.8}\left(L^{0.8}-x_c^{0.8}\right)\right]`,s:R`=\frac1{${Ln}}\left[\frac{${W5.cl}}{0.5}(${fm(W5.xc)})^{0.5}+\frac{${W5.ct}}{0.8}\left(${Ln}^{0.8}-${fm(W5.xc)}^{0.8}\right)\right]`,r:R`=${fm(W5.hb)}\ \text{W/m}^2\text{K}`}],
+ plot:()=>plot({xr:[0,Ln],yr:[0,nmax(2.2*W5.hb,yt)],xt:nstep(Ln,6),yt,xl:'x (m)',yl:'h (W/m²K)',se:[{f:x=>x<W3.xc?W3.cl*x**-.5:W3.ct*x**-.2,c:'c',jump:W3.xc,lb:'hₓ at 300 K',lx:Ln*.5,ly:18},{f:x=>x<W5.xc?W5.cl*x**-.5:W5.ct*x**-.2,c:'h',jump:W5.xc,lb:'hₓ at 350 K',lx:Ln*.42},{f:()=>W3.hb,c:'c',d:'6 4',w:1.6,lb:`h̄ = ${fm(W3.hb)}`,lx:Ln*.84,ly:-6},{f:()=>W5.hb,c:'h',d:'6 4',w:1.6,lb:`h̄ = ${fm(W5.hb)}`,lx:Ln*.84,ly:-6}],lab:'Local h for water at 300 K and 350 K with averages'}),
+ cm:R`At 350 K the lower viscosity moves transition from ${fm(W3.xc)} m to ${fm(W5.xc)} m, so more of the plate is turbulent and $\bar h$ rises from ${fm(W3.hb)} to ${fm(W5.hb)} W/m²K. $h_x$ jumps up at $x_c$.`}}};
+VB['3-1']={r:()=>({L1:pick([0.5,1,2]),k:pick([2,4,5]),V1:pick([40,60,80,100,120]),Ts:pick([350,400,450]),h1:pick([80,100,150,200,250,300])}),
+ b:({L1,k,V1,Ts,h1})=>{const L2=L1*k,V2=V1/k,dT=Ts-300,q1=h1*dT,h2=h1/k,q2=h2*dT;return{
+ st:R`An object of irregular shape has a characteristic length $L=${L1}$ m and is kept at $T_s=${Ts}$ K. In atmospheric air at $T_\infty=300$ K moving at $V=${V1}$ m/s, the average heat flux from the surface is ${q1} W/m². A second object of the same shape, with $L=${L2}$ m, is kept at ${Ts} K in air at 300 K moving at $V=${V2}$ m/s. What is its average convection coefficient?`,
+ sch:()=>SV(170,RC(40,60,90,60,'var(--hotbg)','var(--hot)','rx="20"')+T(48,140,`Object 1: L = ${L1} m`)+T(48,158,`V = ${V1} m/s`)+[70,90,110].map(y=>A(4,y,36,y,'c')).join('')+RC(260,30,260,110,'var(--hotbg)','var(--hot)','rx="40"')+T(290,160,`Object 2: L = ${L2} m, V = ${V2} m/s`)+[60,90,120].map(y=>A(220,y,254,y,'c')).join('')+T(150,24,`Tₛ = ${Ts} K, T∞ = 300 K for both`),'Two objects of the same shape'),
+ steps:[
+ {t:R`$Re_{L,1}/Re_{L,2}$`,m:1,u:'',a:1,tol:.01,f:R`\frac{Re_{L,1}}{Re_{L,2}}=\frac{V_1L_1/\nu}{V_2L_2/\nu}`,s:R`=\frac{${V1}\times${L1}}{${V2}\times${L2}}`,r:R`=1`,w:R`Same $Re$ and same $Pr$ (same air) → same $Nu$.`},
+ {t:R`$\bar h_1$ from the measured flux`,m:2,u:'W/m²K',a:h1,f:R`\bar h_1=\frac{q''_1}{T_s-T_\infty}`,s:R`=\frac{${q1}}{${Ts}-300}`,r:R`=${h1}\ \text{W/m}^2\text{K}`},
+ {t:R`$\bar h_2$`,m:3,u:'W/m²K',a:h2,f:R`Nu_1=Nu_2\Rightarrow\frac{\bar h_1L_1}{k}=\frac{\bar h_2L_2}{k}\Rightarrow\bar h_2=\bar h_1\frac{L_1}{L_2}`,s:R`=${h1}\times\frac{${L1}}{${L2}}`,r:R`=${fm(h2)}\ \text{W/m}^2\text{K}`},
+ {t:R`Average heat flux from object 2`,m:1,u:'W/m²',a:q2,f:R`q''_2=\bar h_2(T_s-T_\infty)`,s:R`=${fm(h2)}\times${dT}`,r:R`=${fm(q2)}\ \text{W/m}^2`}]}}};
+VB['3-2']={r:()=>({u:rnd(2,30,1),x:rnd(0.2,2.5,0.1)}),
+ b:({u,x})=>{const xc=5e5*184.6e-7/(1.1614*u),Re=1.1614*u*x/184.6e-7;if(Math.abs(Re/5e5-1)<.12)return null;const lam=Re<5e5;return{
+ st:R`Air at 300 K ($\rho=1.1614$ kg/m³, $\mu=184.6\times10^{-7}$ N·s/m²) flows at ${u} m/s over a flat plate. Find the critical length $x_c$, the local Reynolds number at $x=${x}$ m, and the flow regime there.`,
+ sch:()=>schPlate({fl:`Air, ${u} m/s`,top:'',ts:'',xc:300,lines:['Re_x,c = 5×10⁵']}),
+ find:[R`$x_c$`,R`$Re_x$ at ${x} m and the regime`],
+ steps:[
+ {t:R`Critical length $x_c$`,m:2,u:'m',a:xc,tol:.02,f:R`x_c=\frac{Re_{x,c}\,\mu}{\rho u_\infty}`,s:R`=\frac{5\times10^5\times184.6\times10^{-7}}{1.1614\times${u}}`,r:R`=${fm(xc)}\ \text{m}`},
+ {t:R`$Re_x$ at $x=${x}$ m`,m:2,u:'',a:Re,tol:.02,f:R`Re_x=\frac{\rho u_\infty x}{\mu}`,s:R`=\frac{1.1614\times${u}\times${x}}{184.6\times10^{-7}}`,r:R`=${fm(Re)}`},
+ {t:R`Flow regime at $x=${x}$ m`,m:1,mc:lam?[R`Laminar, because $Re_x<5\times10^5$`,R`Turbulent, because $Re_x>2300$`,R`Fully turbulent, because $Re_x>10\,000$`]:[R`Turbulent, because $Re_x>5\times10^5$ (past transition at $x_c$)`,R`Laminar, because $Re_x<3\times10^6$`,R`Fully turbulent only because $Re_x>10\,000$`],w:R`For a flat plate compare with $5\times10^5$ (here $x${lam?'<':'>'}x_c$); 2300 and 10 000 are pipe-flow limits.`}]}}};
+
+/* ---- level 5 ---- */
+VB['4-0']={r:()=>({Di:pick([1,1.2,1.5,2,2.5]),t:pick([.15,.2,.25,.3]),hi:rnd(500,2000,100),ho:rnd(500,2000,100),Rfi:pick([.0001,.0002,.0004]),Rfo:pick([.0001,.0002,.0004])}),
+ b:({Di,t,Do,hi,ho,Rfi,Rfo})=>{Do=Do||+(Di+2*t).toFixed(2);const di=mm(Di/100),dO=mm(Do/100),Ai=Math.PI*di,Ao=Math.PI*dO,r1=1/(hi*Ai),r2=Rfi/Ai,r3=Math.log(dO/di)/(2*Math.PI*15.1),r4=Rfo/Ao,r5=1/(ho*Ao),Rt=r1+r2+r3+r4+r5;return{
+ st:R`A double-pipe heat exchanger has a stainless steel ($k=15.1$ W/m·K) inner tube of $D_i=${Di}$ cm and $D_o=${Do}$ cm. $h_i=${hi}$ W/m²K on the inner surface and $h_o=${ho}$ W/m²K on the outer surface. Fouling factors: $R''_{f,i}=${Rfi}$ m²K/W (tube side) and $R''_{f,o}=${Rfo}$ m²K/W (shell side). Determine (a) the thermal resistance per unit length and (b) $U_i$ and $U_o$ based on the inner and outer surface areas.`,
+ steps:[
+ {t:R`Inner area $A_i$ per metre`,m:1,u:'m²',a:Ai,tol:.015,f:R`A_i=\pi D_iL`,s:R`=\pi(${di})(1)`,r:R`=${fm(Ai)}\ \text{m}^2`},
+ {t:R`Outer area $A_o$ per metre`,m:1,u:'m²',a:Ao,tol:.015,f:R`A_o=\pi D_oL`,s:R`=\pi(${dO})(1)`,r:R`=${fm(Ao)}\ \text{m}^2`},
+ {t:R`Inner convection resistance $1/(h_iA_i)$`,m:1,u:'K/W',a:r1,tol:.02,f:R`R_{conv,i}=\frac1{h_iA_i}`,s:R`=\frac1{${hi}\times${fm(Ai)}}`,r:R`=${fm(r1)}\ \text{K/W}`},
+ {t:R`Total resistance $R$`,m:3,u:'K/W',a:Rt,tol:.02,h:R`Add all five resistances in series.`,f:R`R=\frac1{h_iA_i}+\frac{R''_{f,i}}{A_i}+\frac{\ln(D_o/D_i)}{2\pi kL}+\frac{R''_{f,o}}{A_o}+\frac1{h_oA_o}`,s:R`=${fm(r1)}+${fm(r2)}+${fm(r3)}+${fm(r4)}+${fm(r5)}`,r:R`=${fm(Rt)}\ \text{K/W}`},
+ {t:R`$U_i$`,m:1,u:'W/m²K',a:1/(Rt*Ai),tol:.02,f:R`U_i=\frac1{RA_i}`,s:R`=\frac1{${fm(Rt)}\times${fm(Ai)}}`,r:R`=${fm(1/(Rt*Ai))}\ \text{W/m}^2\text{K}`},
+ {t:R`$U_o$`,m:1,u:'W/m²K',a:1/(Rt*Ao),tol:.02,f:R`U_o=\frac1{RA_o}`,s:R`=\frac1{${fm(Rt)}\times${fm(Ao)}}`,r:R`=${fm(1/(Rt*Ao))}\ \text{W/m}^2\text{K}`}],
+ cm:R`$U_iA_i=U_oA_o=1/R$; the coefficient based on the smaller area is larger. The two convection resistances (${fm(r1)} and ${fm(r5)} K/W) compare with only ${fm(r3)} K/W for the wall.`}}};
+VB['4-1']={r:()=>({ho:rnd(15,60,5),hi:rnd(100,400,20),Rf:pick([.0002,.0004,.0006,.0008,.001])}),
+ b:({ho,hi,Rf})=>{const U0=1/(1/hi+1/ho),U1=1/(1/hi+1/ho+Rf),d=100*(U0-U1)/U0;return{
+ st:R`In a shell-and-tube exchanger with thin tubes, the convection coefficients are ${ho} W/m²K on the shell side and ${hi} W/m²K on the tube side. Find $U$ before fouling, after fouling with $R''_f=${Rf}$ m²K/W on the outer surfaces, and the percentage drop.`,
+ steps:[
+ {t:R`Clean $U$`,m:2,u:'W/m²K',a:U0,tol:.015,f:R`U=\frac1{1/h_i+1/h_o}`,s:R`=\frac1{1/${hi}+1/${ho}}`,r:R`=${fm(U0)}\ \text{W/m}^2\text{K}`},
+ {t:R`Fouled $U$`,m:2,u:'W/m²K',a:U1,tol:.01,f:R`U=\frac1{1/h_i+1/h_o+R''_f}`,s:R`=\frac1{1/${hi}+1/${ho}+${Rf}}`,r:R`=${fm(U1)}\ \text{W/m}^2\text{K}`},
+ {t:R`Percentage drop in $U$`,m:1,u:'%',a:d,abs:Math.max(.3,d*.1),f:R`\frac{U_{clean}-U_{fouled}}{U_{clean}}`,s:R`=\frac{${fm(U0,4)}-${fm(U1,4)}}{${fm(U0,4)}}`,r:R`=${fm(d,2)}\%`}],
+ cm:R`The smaller coefficient (${Math.min(hi,ho)} W/m²K) dominates the total resistance, so a fouling factor of ${Rf} m²K/W lowers $U$ by only about ${fm(d,2)} %. Fouling hurts most in exchangers with high $h$ on both sides.`}}};
+VB['4-2']={r:()=>({hi:rnd(1000,5000,250),ho:rnd(20,120,5)}),
+ b:({hi,ho})=>{const U=1/(1/hi+1/ho),U2=1/(1/hi+1/(2*ho)),pct=100*(1/ho)/(1/hi+1/ho);return{
+ st:R`In a counterflow concentric-tube oil cooler, the water-side coefficient is $h_i=${hi}$ W/m²K and the oil-side coefficient is $h_o=${ho}$ W/m²K. The wall is thin and clean. Find $U$, decide which side controls it, and find $U$ if $h_o$ is doubled.`,
+ steps:[
+ {t:R`Overall $U$`,m:2,u:'W/m²K',a:U,tol:.015,f:R`\frac1U=\frac1{h_i}+\frac1{h_o}`,s:R`=\frac1{${hi}}+\frac1{${ho}}`,r:R`\Rightarrow U=${fm(U)}\ \text{W/m}^2\text{K}`},
+ {t:R`Which side controls $U$?`,m:1,mc:LV[4].probs[2].steps[1].mc,w:R`$1/${ho}=${fm(1/ho)}$ against $1/${hi}=${fm(1/hi)}$: the oil side is about ${Math.round(pct)} % of the resistance.`},
+ {t:R`$U$ with $h_o$ doubled to ${2*ho} W/m²K`,m:2,u:'W/m²K',a:U2,tol:.015,f:R`U=\frac1{1/h_i+1/h_o}`,s:R`=\frac1{1/${hi}+1/${2*ho}}`,r:R`=${fm(U2)}\ \text{W/m}^2\text{K}`}]}}};
+
+/* ---- level 6 ---- */
+VB['5-0']={r:()=>({mh:rnd(.05,.2,.01),mc:rnd(.1,.4,.05),Thi:rnd(90,130,5),dh:rnd(25,50,5),Tci:rnd(20,35,5),Di:pick([20,25,30]),hi:rnd(1500,3000,250),ho:rnd(30,60,2)}),
+ b:({mh,mc,Thi,dh,Tci,Di,hi,ho})=>{const cph=2131,cpc=4178,Tho=Thi-dh,q=mh*cph*dh,Tco=Tci+q/(mc*cpc),d1=Thi-Tco,d2=Tho-Tci;if(d1<5||d2<5)return null;const dl=lmtd(d1,d2),U=1/(1/hi+1/ho),Ln=q/(U*Math.PI*Di/1000*dl),Tm=(Tci+Tco)/2;if(Ln<3||Ln>400)return null;const Tc=fm(Tco);return{
+ st:R`A counterflow concentric-tube heat exchanger is used to cool the lubricating oil for a large gas turbine engine. The flow rate of cooling water through the inner tube ($D_i=${Di}$ mm) is ${mc} kg/s, while the oil flow rate through the outer annulus ($D_o=${Di+20}$ mm) is ${mh} kg/s. The oil and water enter at ${Thi} °C and ${Tci} °C. How long must the tube be made if the outlet temperature of the oil is to be ${Tho} °C? $h_i=${hi}$ W/m²K and $h_o=${ho}$ W/m²K. Take $c_p=2131$ J/kg·K for the oil and $c_p=4178$ J/kg·K for the water.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Oil',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`Dᵢ = ${Di} mm; oil ${mh} kg/s, water ${mc} kg/s`}),
+ pr:R`Given: oil $c_p=2131$ J/kg·K, water $c_p=4178$ J/kg·K (table values at each stream's mean temperature).`,
+ steps:[
+ {t:'Heat rate from the oil balance',m:2,u:'W',a:q,f:R`q_h=\dot m_hc_{p,h}(T_{h,i}-T_{h,o})`,s:R`=${mh}\times2131\times(${Thi}-${Tho})`,r:R`=${fm(q)}\ \text{W}`},
+ {t:'Water outlet temperature',m:2,u:'°C',a:Tco,abs:.3,f:R`q_c=\dot m_cc_{p,c}(T_{c,o}-T_{c,i})\Rightarrow T_{c,o}=T_{c,i}+\frac{q}{\dot m_cc_{p,c}}`,s:R`=${Tci}+\frac{${fm(q)}}{${mc}\times4178}`,r:R`=${Tc}^\circ\text{C}`},
+ {t:'Check: mean water temperature for properties',m:1,u:'°C',a:Tm,abs:.3,f:R`\bar T_c=\frac{T_{c,i}+T_{c,o}}{2}`,s:R`=\frac{${Tci}+${Tc}}{2}`,r:R`=${fm(Tm)}^\circ\text{C}`,w:R`The water's $c_p$ is read at this temperature; over this range it stays close to 4178 J/kg·K.`},
+ {t:R`$\Delta T_{lm}$ (counterflow)`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{(T_{h,i}-T_{c,o})-(T_{h,o}-T_{c,i})}{\ln\left[(T_{h,i}-T_{c,o})/(T_{h,o}-T_{c,i})\right]}`,s:R`=\frac{${fm(d1)}-${d2}}{\ln(${fm(d1)}/${d2})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`Overall $U$`,m:2,u:'W/m²K',a:U,tol:.015,f:R`U=\frac1{1/h_i+1/h_o}`,s:R`=\frac1{1/${hi}+1/${ho}}`,r:R`=${fm(U)}\ \text{W/m}^2\text{K}`},
+ {t:R`Tube length $L$`,m:2,u:'m',a:Ln,tol:.02,f:R`q=UA\Delta T_{lm}=U\pi D_iL\,\Delta T_{lm}\Rightarrow L=\frac{q}{U\pi D_i\Delta T_{lm}}`,s:R`=\frac{${fm(q)}}{${fm(U)}\times\pi\times${Di/1000}\times${fm(dl)}}`,r:R`=${fm(Ln)}\ \text{m}`}],
+ cm:R`$U$ is controlled by the oil side.${Ln>20?` A length of ${fm(Ln)} m would in practice be split among several tubes.`:''}`}}};
+VB['5-1']={r:()=>({mc:rnd(.5,1.5,.1),Tci:rnd(15,25,5),Tco:rnd(60,90,5),Thi:rnd(140,170,5),mh:rnd(1,3,.1),D:pick([1,1.5,2,2.5]),U:rnd(400,1000,20)}),
+ b:({mc,Tci,Tco,Thi,mh,D,U})=>{const q=mc*4.18*(Tco-Tci),Tho=Thi-q/(mh*4.31),d1=Thi-Tco,d2=Tho-Tci;if(d1<5||d2<5)return null;const dl=lmtd(d2,d1),Ar=q*1000/(U*dl),Ln=Ar/(Math.PI*D/100);return{
+ st:R`A counterflow double-pipe heat exchanger is to heat water from ${Tci} °C to ${Tco} °C at ${mc} kg/s. The heating is done by geothermal water at ${Thi} °C and ${mh} kg/s. The inner tube is thin-walled with $D=${D}$ cm, and $U=${U}$ W/m²K. Using the LMTD method, find the length of the heat exchanger. Take $c_p=4.18$ kJ/kg·K for the cold water and $4.31$ kJ/kg·K for the geothermal water.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Geothermal water',i:Thi,o:Tho,qo:1},c:{n:'Water',i:Tci,o:Tco},info:`U = ${U} W/m²K, D = ${D} cm`}),
+ pr:R`Given: cold water $c_p=4.18$ kJ/kg·K; geothermal water $c_p=4.31$ kJ/kg·K.`,
+ steps:[
+ {t:'Heat rate from the cold water',m:2,u:'kW',a:q,tol:.01,f:R`q_c=\dot m_cc_{p,c}(T_{c,o}-T_{c,i})`,s:R`=${mc}\times4.18\times(${Tco}-${Tci})`,r:R`=${fm(q)}\ \text{kW}`},
+ {t:'Hot water outlet temperature',m:2,u:'°C',a:Tho,abs:.6,f:R`q_h=\dot m_hc_{p,h}(T_{h,i}-T_{h,o})\Rightarrow T_{h,o}=T_{h,i}-\frac q{\dot m_hc_{p,h}}`,s:R`=${Thi}-\frac{${fm(q)}}{${mh}\times4.31}`,r:R`=${fm(Tho)}^\circ\text{C}`},
+ {t:R`$\Delta T_{lm}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{\Delta T_2-\Delta T_1}{\ln(\Delta T_2/\Delta T_1)}`,s:R`=\frac{(${fm(Tho)}-${Tci})-(${Thi}-${Tco})}{\ln(${fm(d2)}/${d1})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`Area $A$`,m:2,u:'m²',a:Ar,tol:.02,f:R`A=\frac{q}{U\Delta T_{lm}}`,s:R`=\frac{${fm(q*1000)}}{${U}\times${fm(dl)}}`,r:R`=${fm(Ar)}\ \text{m}^2`},
+ {t:R`Length $L$`,m:1,u:'m',a:Ln,tol:.02,f:R`L=\frac{A}{\pi D}`,s:R`=\frac{${fm(Ar)}}{\pi\times${mm(D/100)}}`,r:R`=${fm(Ln)}\ \text{m}`}],
+ cm:Ln>30?R`This length is impractical unless the area is split among many tubes.`:R`A single tube of this length is practical.`}}};
+VB['5-2']={r:()=>({m:rnd(.05,.3,.05),Thi:rnd(90,130,5),dh:rnd(25,50,5),Tci:rnd(20,35,5),U:rnd(40,100,10),D:pick([20,25,30])}),
+ b:({m,Thi,dh,Tci,U,D})=>{const Tho=Thi-dh,q=m*1900*dh,Tco=Tci+q/(m*4200),d1=Tho-Tci,d2=Thi-Tco;if(d1<5||d2<5)return null;const dl=lmtd(d1,d2),Ln=q/(U*Math.PI*D/1000*dl);if(Ln>500)return null;const Ch=m*1900,Cc=m*4200,e=q/(Ch*(Thi-Tci)),N=ntuC(e,Ch/Cc),Ar=N*Ch/U;return{
+ st:R`A counterflow concentric heat exchanger cools oil from ${Thi} °C to ${Tho} °C with a flow rate of ${m} kg/s, using water with the same flow rate as the oil and an inlet temperature of ${Tci} °C. $U=${U}$ W/m²K and the water tube diameter is ${D} mm. Find the heat transfer rate, the outlet water temperature and the length of the exchanger.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Oil',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`ṁ = ${m} kg/s each; U = ${U} W/m²K, D = ${D} mm`}),
+ steps:[
+ {t:'Heat rate',m:2,u:'W',a:q,f:R`q=\dot m_hc_h(T_{h,i}-T_{h,o})`,s:R`=${m}\times1900\times(${Thi}-${Tho})`,r:R`=${fm(q)}\ \text{W}`},
+ {t:'Water outlet temperature',m:2,u:'°C',a:Tco,abs:.3,f:R`T_{c,o}=T_{c,i}+\frac q{\dot m_cc_c}`,s:R`=${Tci}+\frac{${fm(q)}}{${m}\times4200}`,r:R`=${fm(Tco)}^\circ\text{C}`},
+ {t:R`$\Delta T_{lm,CF}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{\Delta T_1-\Delta T_2}{\ln(\Delta T_1/\Delta T_2)}`,s:R`=\frac{(${Tho}-${Tci})-(${Thi}-${fm(Tco)})}{\ln(${d1}/${fm(d2)})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`Length $L$`,m:2,u:'m',a:Ln,tol:.02,f:R`L=\frac{q}{U\pi D\,\Delta T_{lm}}`,s:R`=\frac{${fm(q)}}{${U}\times\pi\times${D/1000}\times${fm(dl)}}`,r:R`=${fm(Ln)}\ \text{m}`}],
+ cm:R`Check with ε-NTU: $C_{min}=C_h=${fm(Ch)}$ W/K, $C_{max}=C_c=${fm(Cc)}$ W/K, $\varepsilon=${fm(q)}/(${fm(Ch)}\times${Thi-Tci})=${fm(e)}$, which gives $NTU=${fm(N)}$, $A=NTU\,C_{min}/U=${fm(Ar)}$ m² and $L=${fm(Ln)}$ m. Same answer.`}}};
+VB['5-3']={r:()=>({Thi:rnd(120,180,5),dh:rnd(10,40,5),Tci:rnd(10,30,5),Tco:rnd(50,90,5),q:rnd(1000,6000,500),U:rnd(200,800,50),D:pick([.015,.02,.025])}),
+ b:({Thi,dh,Tci,Tco,q,U,D})=>{const Tho=Thi-dh,d1=Thi-Tco,d2=Tho-Tci;if(d1<5||d2<5)return null;const dl=lmtd(d2,d1),Ln=q/(U*Math.PI*D*dl);return{
+ st:R`A concentric-tube counter-current exchanger with inner tube diameter ${D} m cools oil from ${Thi} °C to ${Tho} °C using water entering at ${Tci} °C. $U=${U}$ W/m²K and $q=${q}$ W. Estimate the length needed for a water outlet temperature of ${Tco} °C.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Oil',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco},info:`q = ${q} W, U = ${U} W/m²K, D = ${D} m`}),
+ steps:[
+ {t:R`$\Delta T_{lm}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{\Delta T_2-\Delta T_1}{\ln(\Delta T_2/\Delta T_1)}`,s:R`=\frac{(${Tho}-${Tci})-(${Thi}-${Tco})}{\ln(${d2}/${d1})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`Length $L$`,m:2,u:'m',a:Ln,tol:.02,f:R`q=U\pi DL\,\Delta T_{lm}\Rightarrow L=\frac{q}{U\pi D\Delta T_{lm}}`,s:R`=\frac{${q}}{\pi(${D})\times${U}\times${fm(dl)}}`,r:R`=${fm(Ln)}\ \text{m}`}],
+ cm:R`This is the clean-operation length: as fouling builds up, the same tube transfers less heat.`}}};
+VB['5-4']={r:()=>{const Ts=pick([30,35,40,45,50]),Tci=rnd(10,18,1);return{Ts,Tci,Tco:Math.min(Ts-4,Tci+rnd(5,10,1)),Ar:rnd(20,60,5),U:rnd(1500,3000,100)}},
+ b:({Ts,Tci,Tco,Ar,U})=>{const hfg={30:2431,35:2419,40:2407,45:2395,50:2383}[Ts],d1=Ts-Tci,d2=Ts-Tco,dl=lmtd(d1,d2),q=U*Ar*dl,mw=q/(4184*(Tco-Tci)),ms=q/(hfg*1000);return{
+ st:R`Steam in the condenser of a power plant is to be condensed at ${Ts} °C with cooling water from a nearby lake, which enters the tubes at ${Tci} °C and leaves at ${Tco} °C. The surface area of the tubes is ${Ar} m² and $U=${U}$ W/m²K. Determine the mass flow rate of cooling water needed and the rate of condensation of the steam. $h_{fg}=${hfg}$ kJ/kg at ${Ts} °C; $c_p=4184$ J/kg·K for the cooling water.`,
+ sch:()=>schHE({ty:'cond',h:{n:'Steam',i:Ts,o:Ts},c:{n:'Lake water',i:Tci,o:Tco},info:`A = ${Ar} m², U = ${U} W/m²K`}),
+ as:[...AS_HE.slice(0,3),R`Constant properties`,R`Steam condenses at constant ${Ts} °C`],
+ pr:R`$h_{fg}=${hfg}$ kJ/kg (${Ts} °C); water $c_p=4184$ J/kg·K.`,
+ steps:[
+ {t:R`$\Delta T_{lm}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{\Delta T_1-\Delta T_2}{\ln(\Delta T_1/\Delta T_2)}`,s:R`=\frac{(${Ts}-${Tci})-(${Ts}-${Tco})}{\ln(${d1}/${d2})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`Heat rate $q$`,m:2,u:'kW',a:q/1000,tol:.01,f:R`q=UA\,\Delta T_{lm}`,s:R`=${U}\times${Ar}\times${fm(dl)}`,r:R`=${fm(q/1000)}\ \text{kW}`},
+ {t:R`Cooling water flow`,m:2,u:'kg/s',a:mw,tol:.02,f:R`\dot m_w=\frac{q}{c_p(T_{c,o}-T_{c,i})}`,s:R`=\frac{${fm(q)}}{4184\times(${Tco}-${Tci})}`,r:R`=${fm(mw)}\ \text{kg/s}`},
+ {t:R`Condensation rate`,m:2,u:'kg/s',a:ms,tol:.02,f:R`\dot m_s=\frac{q}{h_{fg}}`,s:R`=\frac{${fm(q/1000)}\ \text{kJ/s}}{${hfg}\ \text{kJ/kg}}`,r:R`=${fm(ms)}\ \text{kg/s}`}],
+ cm:R`Each kg of condensing steam needs about ${Math.round(mw/ms)} kg of cooling water.`}}};
+
+/* ---- level 7 ---- */
+VB['6-0']={r:()=>{const t1=rnd(70,95,5),T1=rnd(15,25,5);return{t1,t2:t1-rnd(25,45,5),T1,T2:T1+rnd(20,35,5),D:pick([1.5,2,2.5]),Lt:rnd(40,90,5),hs:rnd(20,40,5),ht:rnd(120,250,10),Rf:pick([.0004,.0006,.0008])}},
+ b:({t1,t2,T1,T2,D,Lt,hs,ht,Rf,F2})=>{if(t2-T1<5||t1-T2<5)return null;const P=(t2-t1)/(T1-t1),Rr=(T1-T2)/(t2-t1),F=FN(P,Rr,2);if(!(F>=.75))return null;F2=F2||+F.toFixed(2);const Ar=Math.PI*D/100*Lt,d1=t1-T2,d2=t2-T1,dl=lmtd(d1,d2),U0=1/(1/ht+1/hs),U1=1/(1/ht+1/hs+Rf),Q0=U0*Ar*F2*dl,Q1=U1*Ar*F2*dl;return{
+ st:R`A 2-shell-pass, 4-tube-pass heat exchanger is used to heat glycerin from ${T1} °C to ${T2} °C by hot water, which enters the thin-walled ${D}-cm-diameter tubes at ${t1} °C and leaves at ${t2} °C. The total length of the tubes is ${Lt} m. The convection coefficient is ${hs} W/m²K on the glycerin (shell) side and ${ht} W/m²K on the water (tube) side. Determine the rate of heat transfer (a) before any fouling and (b) after fouling with $R''_f=${Rf}$ m²K/W on the outer surfaces of the tubes.`,
+ sch:()=>schHE({ty:'st2',h:{n:'hot water',i:t1,o:t2},c:{n:'glycerin',i:T1,o:T2},info:`D = ${D} cm, total tube length ${Lt} m`}),
+ steps:[
+ {t:R`Surface area $A_s$`,m:1,u:'m²',a:Ar,tol:.015,f:R`A_s=\pi DL`,s:R`=\pi(${mm(D/100)})(${Lt})`,r:R`=${fm(Ar)}\ \text{m}^2`},
+ {t:R`$\Delta T_{lm,CF}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm,CF}=\frac{\Delta T_1-\Delta T_2}{\ln(\Delta T_1/\Delta T_2)}`,s:R`=\frac{(${t1}-${T2})-(${t2}-${T1})}{\ln(${d1}/${d2})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`$P$`,m:1,u:'',a:P,abs:.01,f:R`P=\frac{t_2-t_1}{T_1-t_1}`,s:R`=\frac{${t2}-${t1}}{${T1}-${t1}}`,r:R`=${fm(P,2)}`},
+ {t:R`$R$`,m:1,u:'',a:Rr,abs:.01,f:R`R=\frac{T_1-T_2}{t_2-t_1}`,s:R`=\frac{${T1}-${T2}}{${t2}-${t1}}`,r:R`=${fm(Rr,2)}`},
+ {t:R`Read $F$ from chart (b); your $R=${fm(Rr,2)}$ is the red curve`,m:2,u:'',a:F,abs:.03,ch:{k:'F2',mark:P,ex:Rr,hi:Rr},f:R`F=f(P,R)`,s:R`=f(${fm(P,2)},\,${fm(Rr,2)})`,r:R`=${F2}`},
+ {t:R`Clean $U$`,m:1,u:'W/m²K',a:U0,tol:.015,f:R`U=\frac1{1/h_i+1/h_o}`,s:R`=\frac1{1/${ht}+1/${hs}}`,r:R`=${fm(U0)}\ \text{W/m}^2\text{K}`},
+ {t:R`$\dot Q$ before fouling`,m:2,u:'W',a:Q0,tol:.03,f:R`\dot Q=UA_sF\Delta T_{lm,CF}`,s:R`=${fm(U0)}\times${fm(Ar)}\times${F2}\times${fm(dl)}`,r:R`=${fm(Q0)}\ \text{W}`},
+ {t:R`$\dot Q$ after fouling`,m:2,u:'W',a:Q1,tol:.03,f:R`U_f=\frac1{1/h_i+1/h_o+R''_f}=${fm(U1)}\ \Rightarrow\ \dot Q=U_fA_sF\Delta T_{lm,CF}`,s:R`=${fm(U1)}\times${fm(Ar)}\times${F2}\times${fm(dl)}`,r:R`=${fm(Q1)}\ \text{W}`}],
+ cm:R`Fouling lowers $\dot Q$ by about ${fm(100*(Q0-Q1)/Q0,2)} % here, because the glycerin-side $h=${hs}$ W/m²K already dominates the resistance.`}}};
+VB['6-1']={r:()=>({Thi:rnd(250,350,10),Tho:rnd(90,150,10),Tci:rnd(25,45,5),Tco:rnd(90,140,5),mw:rnd(.5,2,.1),U:rnd(80,150,10)}),
+ b:({Thi,Tho,Tci,Tco,mw,U,F2})=>{if(Thi-Tco<10||Tho-Tci<10)return null;const q=mw*4197*(Tco-Tci),P=(Tco-Tci)/(Thi-Tci),Rr=(Thi-Tho)/(Tco-Tci),F=FX(P,Rr,false);if(!(F>=.75))return null;F2=F2||+F.toFixed(2);const d1=Thi-Tco,d2=Tho-Tci,dl=lmtd(d1,d2),Ar=q/(U*F2*dl),Cg=q/(Thi-Tho),Cw=mw*4197,Cn=Math.min(Cg,Cw),Cr=Cn/Math.max(Cg,Cw),N=invE(eX,q/(Cn*(Thi-Tci)),Cr),A2=N*Cn/U;return{
+ st:R`Hot exhaust gases enter a finned-tube cross-flow heat exchanger (both fluids unmixed) at ${Thi} °C and leave at ${Tho} °C. They heat pressurized water flowing at ${mw} kg/s from ${Tci} °C to ${Tco} °C ($c_p=4197$ J/kg·K). The overall coefficient based on the gas-side area is $U_h=${U}$ W/m²K. Find the gas-side area using the LMTD method with the correction factor.`,
+ sch:()=>schHE({ty:'cross',h:{n:'Gas',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco},info:`Uₕ = ${U} W/m²K, water ${mw} kg/s`}),
+ pr:R`Given: water $c_p=4197$ J/kg·K.`,
+ steps:[
+ {t:R`Heat rate from the water`,m:1,u:'W',a:q,tol:.01,f:R`q=\dot m_cc_{p,c}(T_{c,o}-T_{c,i})`,s:R`=${mw}\times4197\times(${Tco}-${Tci})`,r:R`=${fm(q)}\ \text{W}`},
+ {t:R`$\Delta T_{lm,CF}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm,CF}=\frac{\Delta T_1-\Delta T_2}{\ln(\Delta T_1/\Delta T_2)}`,s:R`=\frac{(${Thi}-${Tco})-(${Tho}-${Tci})}{\ln(${d1}/${d2})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`$P$ (tube fluid = water)`,m:1,u:'',a:P,abs:.01,f:R`P=\frac{t_e-t_i}{T_i-t_i}`,s:R`=\frac{${Tco}-${Tci}}{${Thi}-${Tci}}`,r:R`=${fm(P,2)}`},
+ {t:R`$R$`,m:1,u:'',a:Rr,abs:.03,f:R`R=\frac{T_i-T_e}{t_e-t_i}`,s:R`=\frac{${Thi}-${Tho}}{${Tco}-${Tci}}`,r:R`=${fm(Rr)}`},
+ {t:R`Read $F$ from chart (c), both unmixed`,m:2,u:'',a:F,abs:.03,ch:{k:'Fc',mark:P,ex:Rr,hi:Rr},f:R`F=f(P,R)`,s:R`=f(${fm(P,2)},\,${fm(Rr)})`,r:R`\approx${F2}`},
+ {t:R`Gas-side area $A_h$`,m:2,u:'m²',a:Ar,tol:.04,f:R`A_h=\frac{q}{U_hF\Delta T_{lm,CF}}`,s:R`=\frac{${fm(q)}}{${U}\times${F2}\times${fm(dl)}}`,r:R`=${fm(Ar)}\ \text{m}^2`}],
+ cm:R`The ε-NTU method (level 8) gives ${fm(A2)} m² for the same exchanger: the two methods agree within chart-reading accuracy.`}}};
+
+/* ---- level 8 ---- */
+VB['7-0']={r:()=>({mh:rnd(1,2.5,.1),mc:rnd(.5,1.5,.1),U:rnd(60,150,10),Ar:rnd(20,60,5),Thi:rnd(200,350,10),Tci:rnd(20,40,5)}),
+ b:({mh,mc,U,Ar,Thi,Tci,e2})=>{const Ch=mh*1000,Cc=mc*4197,Cn=Math.min(Ch,Cc),Cx=Math.max(Ch,Cc),Cr=Cn/Cx,N=U*Ar/Cn;if(Cr>.9||N<.5||N>4.5)return null;const e=eX(N,Cr);e2=e2||+e.toFixed(2);const qm=Cn*(Thi-Tci),q=e2*qm,Tho=Thi-q/Ch,Tco=Tci+q/Cc,hc=Ch<Cc?'h':'c';return{
+ st:R`A finned-tube cross-flow heat exchanger is used to preheat water with hot exhaust gas. On the gas side $U=${U}$ W/m²K and $A=${Ar}$ m². Water flows at ${mc} kg/s with inlet temperature ${Tci} °C; the exhaust gas flows at ${mh} kg/s with inlet ${Thi} °C. Specific heats of the hot and cold streams are 1000 and 4197 J/kg·K. Estimate $T_{h,o}$ and $T_{c,o}$.`,
+ sch:()=>schHE({ty:'cross',h:{n:'Gas',i:Thi,o:Tho,qo:1},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`U = ${U} W/m²K, A = ${Ar} m²`}),
+ steps:[
+ {t:R`$C_{min}$`,m:2,u:'W/K',a:Cn,f:R`C_h=\dot m_hc_{p,h}=${mh}\times1000=${fm(Ch)},\quad C_c=\dot m_cc_{p,c}`,s:R`=${mc}\times4197=${fm(Cc)}`,r:R`\Rightarrow C_{min}=C_${hc}=${fm(Cn)}\ \text{W/K}`},
+ {t:R`$C_r$`,m:1,u:'',a:Cr,tol:.015,f:R`C_r=\frac{C_{min}}{C_{max}}`,s:R`=\frac{${fm(Cn)}}{${fm(Cx)}}`,r:R`=${fm(Cr)}`},
+ {t:R`$NTU$`,m:2,u:'',a:N,tol:.015,f:R`NTU=\frac{UA}{C_{min}}`,s:R`=\frac{${U}\times${Ar}}{${fm(Cn)}}`,r:R`=${fm(N)}`},
+ {t:R`Read $\varepsilon$ (Fig. 11.14); your $C_r$ is the red curve`,m:2,u:'',a:e,abs:.04,ch:{k:'eX',mark:N,ex:Cr,hi:Cr},f:R`\varepsilon=f(NTU,C_r)`,s:R`=f(${fm(N)},\,${fm(Cr)})`,r:R`\approx${e2}`},
+ {t:R`Heat rate using $\varepsilon=${e2}$`,m:2,u:'W',a:q,tol:.02,f:R`q=\varepsilon q_{max}=\varepsilon C_{min}(T_{h,i}-T_{c,i})`,s:R`=${e2}\times${fm(Cn)}\times(${Thi}-${Tci})=${e2}\times${fm(qm)}`,r:R`=${fm(q)}\ \text{W}`},
+ {t:R`Gas outlet $T_{h,o}$`,m:1,u:'°C',a:Tho,abs:1.5,f:R`T_{h,o}=T_{h,i}-\frac{q}{C_h}`,s:R`=${Thi}-\frac{${fm(q)}}{${fm(Ch)}}`,r:R`=${fm(Tho)}^\circ\text{C}`},
+ {t:R`Water outlet $T_{c,o}$`,m:1,u:'°C',a:Tco,abs:1.5,f:R`T_{c,o}=T_{c,i}+\frac{q}{C_c}`,s:R`=${Tci}+\frac{${fm(q)}}{${fm(Cc)}}`,r:R`=${fm(Tco)}^\circ\text{C}`}],
+ cm:R`The equation for both-unmixed cross flow gives $\varepsilon=${fm(e,3)}$; chart readings within about ±0.02 are acceptable.`}}};
+VB['7-1']={r:()=>({Thi:rnd(250,350,10),Tho:rnd(90,160,10),Tci:rnd(25,45,5),Tco:rnd(90,140,5),mw:rnd(.5,2,.1),U:rnd(80,150,10)}),
+ b:({Thi,Tho,Tci,Tco,mw,U,N2})=>{if(Thi-Tco<10||Tho-Tci<10)return null;const Cc=mw*4197,Ch=Cc*(Tco-Tci)/(Thi-Tho);if(Ch>.9*Cc||Ch<.2*Cc)return null;const Cr=Ch/Cc,qm=Ch*(Thi-Tci),q=Cc*(Tco-Tci),e=q/qm,N=invE(eX,e,Cr);if(!(N>.4&&N<4.5))return null;N2=N2||+N.toPrecision(2);const Ar=Ch*N2/U,P=(Tco-Tci)/(Thi-Tci),Rr=(Thi-Tho)/(Tco-Tci),A2=q/(U*FX(P,Rr,false)*lmtd(Thi-Tco,Tho-Tci));return{
+ st:R`Hot exhaust gases enter a finned-tube cross-flow heat exchanger (both unmixed) at ${Thi} °C and leave at ${Tho} °C. They heat pressurized water at ${mw} kg/s from ${Tci} °C to ${Tco} °C. The overall heat transfer coefficient based on the gas-side area is $U_h=${U}$ W/m²K. Determine the gas-side area using the ε-NTU method. Water: $c_p=4197$ J/kg·K.`,
+ sch:()=>schHE({ty:'cross',h:{n:'Gas',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco},info:`Uₕ = ${U} W/m²K, water ${mw} kg/s`}),
+ steps:[
+ {t:R`Gas capacity rate $C_h$`,m:2,u:'W/K',a:Ch,tol:.01,h:R`Energy balance: $C_h(${Thi}-${Tho})=C_c(${Tco}-${Tci})$.`,f:R`C_h=C_c\frac{T_{c,o}-T_{c,i}}{T_{h,i}-T_{h,o}}`,s:R`=${fm(Cc)}\times\frac{${Tco}-${Tci}}{${Thi}-${Tho}}`,r:R`=${fm(Ch)}\ \text{W/K}\ (C_{min})`},
+ {t:R`$C_r$`,m:1,u:'',a:Cr,tol:.015,f:R`C_r=\frac{C_{min}}{C_{max}}`,s:R`=\frac{${fm(Ch)}}{${fm(Cc)}}`,r:R`=${fm(Cr)}`},
+ {t:R`$q_{max}$`,m:1,u:'W',a:qm,tol:.015,f:R`q_{max}=C_{min}(T_{h,i}-T_{c,i})`,s:R`=${fm(Ch)}\times(${Thi}-${Tci})`,r:R`=${fm(qm)}\ \text{W}`},
+ {t:R`Actual $q$`,m:1,u:'W',a:q,tol:.015,f:R`q=C_c(T_{c,o}-T_{c,i})`,s:R`=${fm(Cc)}\times(${Tco}-${Tci})`,r:R`=${fm(q)}\ \text{W}`},
+ {t:R`$\varepsilon$`,m:1,u:'',a:e,tol:.015,f:R`\varepsilon=\frac q{q_{max}}`,s:R`=\frac{${fm(q)}}{${fm(qm)}}`,r:R`=${fm(e)}`},
+ {t:R`Read $NTU$ where the red curve ($C_r=${fm(Cr)}$) reaches $\varepsilon=${fm(e)}$`,m:2,u:'',a:N,abs:.15,ch:{k:'eX',ex:Cr,hi:Cr,hy:e},f:R`NTU=f(\varepsilon,C_r)`,s:R`=f(${fm(e)},\,${fm(Cr)})`,r:R`\approx${N2}`},
+ {t:R`Gas-side area using $NTU=${N2}$`,m:2,u:'m²',a:Ar,tol:.03,f:R`A_h=\frac{C_{min}NTU}{U_h}`,s:R`=\frac{${fm(Ch)}\times${N2}}{${U}}`,r:R`=${fm(Ar)}\ \text{m}^2`}],
+ cm:R`The LMTD route with the correction factor (level 7) gives about ${fm(A2)} m²: both methods agree.`}}};
+VB['7-2']={r:()=>({mh:rnd(.2,.5,.05),Thi:rnd(120,160,5),mc:rnd(.1,.4,.05),Tci:rnd(15,30,5),U:rnd(200,400,10),D:pick([.012,.014,.016,.02]),Lt:rnd(3,8,.5),n:pick([4,6,8,10])}),
+ b:({mh,Thi,mc,Tci,U,D,Lt,n,e2})=>{const Ch=mh*2130,Cc=mc*4180,Cn=Math.min(Ch,Cc),Cx=Math.max(Ch,Cc),Cr=Cn/Cx,qm=Cn*(Thi-Tci),Ar=n*Math.PI*D*Lt,N=U*Ar/Cn;if(N<.3||N>4)return null;const e=eS(N,Cr);e2=e2||+e.toFixed(2);const q=e2*qm,Tho=Thi-q/Ch,Tco=Tci+q/Cc,hc=Ch<Cc?'h':'c';return{
+ st:R`Oil and water pass through a one-shell, ${n}-tube-pass heat exchanger. Oil ($c_p=2130$ J/kg·K) enters at ${mh} kg/s and ${Thi} °C; water ($c_p=4180$ J/kg·K) enters at ${mc} kg/s and ${Tci} °C. $U=${U}$ W/m²K; tubes are ${D} m in diameter and ${Lt} m long. Find the effectiveness and the actual rate of heat transfer using the NTU method.`,
+ sch:()=>schHE({ty:'st1',h:{n:'oil',i:Thi,o:Tho,qo:1},c:{n:'water',i:Tci,o:Tco,qo:1},info:`${n} tubes, D = ${Math.round(D*1000)} mm, L = ${Lt} m, U = ${U} W/m²K`}),
+ steps:[
+ {t:R`$C_h$ and $C_c$; enter $C_{min}$`,m:2,u:'W/K',a:Cn,tol:.01,f:R`C_h=\dot m_hc_{p,h}=${mh}\times2130=${fm(Ch)},\quad C_c=${mc}\times4180=${fm(Cc)}`,s:'',r:R`C_{min}=C_${hc}=${fm(Cn)}\ \text{W/K}`},
+ {t:R`$C_r$`,m:1,u:'',a:Cr,tol:.015,f:R`C_r=\frac{C_{min}}{C_{max}}`,s:R`=\frac{${fm(Cn)}}{${fm(Cx)}}`,r:R`=${fm(Cr)}`},
+ {t:R`$q_{max}$`,m:1,u:'kW',a:qm/1000,tol:.015,f:R`q_{max}=C_{min}(T_{h,i}-T_{c,i})`,s:R`=${fm(Cn)}\times(${Thi}-${Tci})`,r:R`=${fm(qm/1000)}\ \text{kW}`},
+ {t:R`Area of ${n} tubes`,m:1,u:'m²',a:Ar,tol:.015,f:R`A=n(\pi DL)`,s:R`=${n}\,(\pi\times${D}\times${Lt})`,r:R`=${fm(Ar)}\ \text{m}^2`},
+ {t:R`$NTU$`,m:1,u:'',a:N,tol:.015,f:R`NTU=\frac{UA}{C_{min}}`,s:R`=\frac{${U}\times${fm(Ar)}}{${fm(Cn)}}`,r:R`=${fm(N)}`},
+ {t:R`Read $\varepsilon$ (Fig. 11.12, one shell); $C_r$ is the red curve`,m:2,u:'',a:e,abs:.03,ch:{k:'eS',mark:N,ex:Cr,hi:Cr},f:R`\varepsilon=f(NTU,C_r)`,s:R`=f(${fm(N)},\,${fm(Cr)})`,r:R`\approx${e2}`},
+ {t:R`Actual $q$ using $\varepsilon=${e2}$`,m:2,u:'kW',a:q/1000,tol:.025,f:R`q=\varepsilon q_{max}`,s:R`=${e2}\times${fm(qm/1000)}`,r:R`=${fm(q/1000)}\ \text{kW}`},
+ {t:R`Oil outlet temperature`,m:1,u:'°C',a:Tho,abs:1.5,f:R`T_{h,o}=T_{h,i}-\frac q{C_h}`,s:R`=${Thi}-\frac{${fm(q)}}{${fm(Ch)}}`,r:R`=${fm(Tho)}^\circ\text{C}`}],
+ cm:R`The water leaves at $${Tci}+${fm(q)}/${fm(Cc)}=${fm(Tco)}$ °C.`}}};
+VB['7-3']={r:()=>({Vm:rnd(150,400,10),Thi:rnd(35,40,.2),Tho:rnd(10,16,.5),Vw:rnd(.4,1.2,.04),Tci:rnd(4,9,1),U:rnd(800,1200,50),D:pick([40,50,60])}),
+ b:({Vm,Thi,Tho,Vw,Tci,U,D})=>{const mh=1030*Vm/1000/3600,Ch=mh*3860,Cc=1000*Vw/3600*4187;if(Ch>.9*Cc||Tho-Tci<2)return null;const Cr=Ch/Cc,e=(Thi-Tho)/(Thi-Tci);if(e>.92)return null;const N=ntuC(e,Cr);if(!(N>0&&N<8))return null;const UA=N*Ch,Ln=UA/(Math.PI*D/1000*U),Tco=Tci+Ch*(Thi-Tho)/Cc;return{
+ st:R`A counterflow concentric heat exchanger cools milk at ${Vm} L/h and ${Thi} °C to ${Tho} °C, using water at ${Vw} m³/h and ${Tci} °C. $U=${U}$ W/m²K and the inner tube diameter is ${D} mm. Find the $UA$ product required and the length of the exchanger, and the water outlet temperature.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Milk',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`U = ${U} W/m²K, D = ${D} mm`}),
+ pr:R`Given: water $\rho=1000$ kg/m³, $c_p=4187$ J/kg·K; milk $\rho=1030$ kg/m³, $c_p=3860$ J/kg·K.`,
+ steps:[
+ {t:R`Milk capacity rate $C_h$`,m:2,u:'W/K',a:Ch,tol:.015,f:R`\dot m_h=\rho_h\dot V_h=1030\times\frac{${Vm}\times10^{-3}}{3600}=${fm(mh)}\ \text{kg/s};\quad C_h=\dot m_hc_h`,s:R`=${fm(mh)}\times3860`,r:R`=${fm(Ch)}\ \text{W/K}`},
+ {t:R`Water capacity rate $C_c$`,m:1,u:'W/K',a:Cc,tol:.015,f:R`C_c=\rho_c\dot V_cc_c`,s:R`=1000\times\frac{${Vw}}{3600}\times4187`,r:R`=${fm(Cc)}\ \text{W/K}\ \Rightarrow\ C_{min}=C_h`},
+ {t:R`Effectiveness $\varepsilon$`,m:1,u:'',a:e,tol:.01,f:R`\varepsilon=\frac{C_h(T_{h,i}-T_{h,o})}{C_{min}(T_{h,i}-T_{c,i})}`,s:R`=\frac{${Thi}-${Tho}}{${Thi}-${Tci}}`,r:R`=${fm(e)}`},
+ {t:R`$NTU$ (counterflow, $C_r=${fm(Cr)}$)`,m:2,u:'',a:N,tol:.02,f:R`NTU=\frac1{C_r-1}\ln\frac{\varepsilon-1}{\varepsilon C_r-1}`,s:R`=\frac1{${fm(Cr)}-1}\ln\frac{${fm(e)}-1}{${fm(e)}\times${fm(Cr)}-1}`,r:R`=${fm(N)}`},
+ {t:R`$UA$`,m:1,u:'W/K',a:UA,tol:.02,f:R`UA=NTU\,C_{min}`,s:R`=${fm(N)}\times${fm(Ch)}`,r:R`=${fm(UA)}\ \text{W/K}`},
+ {t:R`Length $L$`,m:1,u:'m',a:Ln,tol:.02,f:R`L=\frac{UA}{\pi DU}`,s:R`=\frac{${fm(UA)}}{\pi\times${D/1000}\times${U}}`,r:R`=${fm(Ln)}\ \text{m}`},
+ {t:R`Water outlet $T_{c,o}$`,m:1,u:'°C',a:Tco,abs:.6,f:R`C_h(T_{h,i}-T_{h,o})=C_c(T_{c,o}-T_{c,i})`,s:R`\Rightarrow${fm(Ch)}(${Thi}-${Tho})=${fm(Cc)}(T_{c,o}-${Tci})`,r:R`\Rightarrow T_{c,o}=${fm(Tco)}^\circ\text{C}`}],
+ cm:R`With $UA$ known, level 9 shows how to predict the outlets of the same exchanger when the water flow changes.`}}};
+
+/* ---- level 9 ---- */
+VB['8-0']={r:()=>({mh:rnd(1,3,.1),Thi:rnd(400,440,5),dh:rnd(25,50,5),mc:rnd(.6,1.5,.1),Tci:rnd(290,305,5),Ud:pick([600,750,930,1000,1200]),f:rnd(.6,.9,.01)}),
+ b:({mh,Thi,dh,mc,Tci,Ud,f,Ar})=>{const Tho=Thi-dh,q=mh*2330*dh,Tco=Tci+q/(mc*4174),d1=Thi-Tco,d2=Tho-Tci;if(d1<5||d2<5)return null;const dl=lmtd(d2,d1);Ar=Ar||+(q/(Ud*f*dl)).toFixed(2);if(Ar<1)return null;const U=q/(Ar*dl),red=100*(Ud-U)/Ud;return{
+ st:R`After a long time in service, a counterflow oil cooler is checked to see if its performance has deteriorated due to fouling. In the test, oil flowing at ${mh} kg/s is cooled from ${Thi} K to ${Tho} K by a water supply of ${mc} kg/s at ${Tci} K. The heat transfer surface is ${Ar} m² and the design value of $U$ is ${Ud} W/m²K. How much has $U$ been reduced by fouling? $c_{p,h}=2330$, $c_{p,c}=4174$ J/kg·K.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Oil',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`A = ${Ar} m², U_design = ${Ud} W/m²K (temperatures in K)`}),
+ steps:[
+ {t:R`Heat rate`,m:2,u:'kW',a:q/1000,tol:.01,f:R`q=\dot m_hc_{p,h}(T_{h,i}-T_{h,o})`,s:R`=${mh}\times2330\times(${Thi}-${Tho})`,r:R`=${fm(q/1000)}\ \text{kW}`},
+ {t:R`Water outlet temperature`,m:2,u:'K',a:Tco,abs:.8,f:R`T_{c,o}=T_{c,i}+\frac q{\dot m_cc_{p,c}}`,s:R`=${Tci}+\frac{${fm(q)}}{${mc}\times4174}`,r:R`=${fm(Tco,4)}\ \text{K}`},
+ {t:R`$\Delta T_{lm}$`,m:2,u:'K',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{\Delta T_2-\Delta T_1}{\ln(\Delta T_2/\Delta T_1)}`,s:R`=\frac{(${Tho}-${Tci})-(${Thi}-${fm(Tco,4)})}{\ln(${d2}/${fm(d1)})}`,r:R`=${fm(dl)}\ \text{K}`},
+ {t:R`Actual $U$`,m:2,u:'W/m²K',a:U,tol:.015,f:R`U=\frac{q}{A\Delta T_{lm}}`,s:R`=\frac{${fm(q)}}{${Ar}\times${fm(dl)}}`,r:R`=${fm(U)}\ \text{W/m}^2\text{K}`},
+ {t:R`Reduction in $U$`,m:1,u:'%',a:red,abs:1,f:R`\frac{U_d-U}{U_d}`,s:R`=\frac{${Ud}-${fm(U)}}{${Ud}}`,r:R`=${fm(red)}\%`}],
+ cm:R`The equivalent fouling factor is $1/${fm(U)}-1/${Ud}=${fm(1/U-1/Ud)}$ m²K/W.`}}};
+VB['8-1']={r:()=>({mh:rnd(.05,.2,.01),Thi:rnd(100,130,5),dh:rnd(30,50,2),mc:rnd(.1,.4,.05),Tci:rnd(15,30,5),Ud:pick([30,38,45,60,80]),f:rnd(.75,.92,.01)}),
+ b:({mh,Thi,dh,mc,Tci,Ud,f,Ar})=>{const Tho=Thi-dh,q=mh*2166*dh,Tco=Tci+q/(mc*4178),d1=Thi-Tco,d2=Tho-Tci;if(d1<5||d2<5)return null;const dl=lmtd(d1,d2);Ar=Ar||+(q/(Ud*f*dl)).toFixed(1);if(Ar<2)return null;const U=q/(Ar*dl),Rf=1/U-1/Ud;if(!(U<.94*Ud))return null;return{
+ st:R`A counterflow concentric-tube heat exchanger is tested after an extended period of service. The surface area is ${Ar} m² and the design value is $U_d=${Ud}$ W/m²K. Engine oil at ${mh} kg/s is cooled from ${Thi} °C to ${Tho} °C using water at ${Tci} °C and ${mc} kg/s. Find the fouling factor.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Engine oil',i:Thi,o:Tho},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`A = ${Ar} m², U_d = ${Ud} W/m²K`}),
+ pr:R`Given: engine oil $c=2166$ J/kg·K; water $c=4178$ J/kg·K (table values at the mean temperatures).`,
+ steps:[
+ {t:R`Heat rate from the oil`,m:2,u:'W',a:q,tol:.01,f:R`q=\dot m_hc_h(T_{h,i}-T_{h,o})`,s:R`=${mh}\times2166\times(${Thi}-${Tho})`,r:R`=${fm(q)}\ \text{W}`},
+ {t:R`Water outlet temperature`,m:2,u:'°C',a:Tco,abs:.5,f:R`T_{c,o}=T_{c,i}+\frac q{\dot m_cc_c}`,s:R`=${Tci}+\frac{${fm(q)}}{${mc}\times4178}`,r:R`=${fm(Tco)}^\circ\text{C}`},
+ {t:R`$\Delta T_{lm,CF}$`,m:2,u:'°C',a:dl,tol:.015,f:R`\Delta T_{lm}=\frac{(T_{h,i}-T_{c,o})-(T_{h,o}-T_{c,i})}{\ln[(T_{h,i}-T_{c,o})/(T_{h,o}-T_{c,i})]}`,s:R`=\frac{(${Thi}-${fm(Tco)})-(${Tho}-${Tci})}{\ln(${fm(d1)}/${d2})}`,r:R`=${fm(dl)}^\circ\text{C}`},
+ {t:R`Actual $U$`,m:2,u:'W/m²K',a:U,tol:.015,f:R`q=UA\Delta T_{lm}\Rightarrow U=\frac q{A\Delta T_{lm}}`,s:R`=\frac{${fm(q)}}{${Ar}\times${fm(dl)}}`,r:R`=${fm(U)}\ \text{W/m}^2\text{K}`},
+ {t:R`Fouling factor`,m:2,u:'m²K/W',a:Rf,tol:.04,f:R`U=\frac1{1/U_d+R''_f}\Rightarrow R''_f=\frac1U-\frac1{U_d}`,s:R`=\frac1{${fm(U)}}-\frac1{${Ud}}`,r:R`=${fm(Rf,2)}\ \text{m}^2\text{K/W}`}],
+ cm:R`$U$ fell by about ${Math.round(100*(Ud-U)/Ud)} %. Writing $U=1/[1/U_d+R''_f]$ and solving for $R''_f$ is the same equation.`}}};
+VB['8-2']={r:()=>({Thi:rnd(130,180,5),dh:rnd(10,30,5),Tci:rnd(10,30,5),Tco:rnd(60,95,5),q:rnd(1500,6000,250),U:rnd(300,800,50),D:pick([.015,.02,.025]),fr:rnd(.6,.9,.05)}),
+ b:({Thi,dh,Tci,Tco,q,U,D,fr,Ln,Tco3})=>{const Tho=Thi-dh;if(Thi-Tco<10||Tho-Tci<10)return null;Ln=Ln||+(q/(U*Math.PI*D*lmtd(Thi-Tco,Tho-Tci))).toPrecision(3);Tco3=Tco3||Math.round(2*(Tci+fr*(Tco-Tci)))/2;if(Tco3>=Tco)return null;const rr=(Tco-Tci)/(Tco3-Tci),q3=q/rr,Tho3=Thi-dh/rr,dl3=lmtd(Tho3-Tci,Thi-Tco3),U3=q3/(Math.PI*D*Ln*dl3),Rf=1/U3-1/U;if(!(U3<.85*U))return null;return{
+ st:R`A concentric counterflow exchanger (oil ${Thi} → ${Tho} °C, water ${Tci} → ${Tco} °C, $q=${q}$ W, $U=${U}$ W/m²K, $D=${D}$ m, $L=${Ln}$ m) has run for three years. With the same flow rates and inlet temperatures, the water outlet is now ${Tco3} °C. Calculate the heat rate, the hot fluid outlet temperature, the overall coefficient and the fouling factor.`,
+ sch:()=>schHE({ty:'counter',h:{n:'Oil',i:Thi,o:Tho3,qo:1},c:{n:'Water',i:Tci,o:Tco3},info:`L = ${Ln} m, D = ${D} m, U_clean = ${U} W/m²K`}),
+ steps:[
+ {t:R`New heat rate $q_3$`,m:2,u:'W',a:q3,tol:.01,f:R`\frac{q}{q_3}=\frac{C_c(T_{c,o}-T_{c,i})}{C_c(T_{c,o}-T_{c,i})_3}=\frac{${Tco}-${Tci}}{${Tco3}-${Tci}}=${fm(rr,4)}`,s:R`\Rightarrow q_3=\frac{${q}}{${fm(rr,4)}}`,r:R`=${fm(q3)}\ \text{W}`},
+ {t:R`New oil outlet $T_{h,o,3}$`,m:2,u:'°C',a:Tho3,abs:.5,f:R`\frac{q_h}{q_{h,3}}=\frac{${Thi}-${Tho}}{${Thi}-T_{h,o,3}}=${fm(rr,4)}`,s:R`\Rightarrow T_{h,o,3}=${Thi}-\frac{${dh}}{${fm(rr,4)}}`,r:R`=${fm(Tho3,4)}^\circ\text{C}`},
+ {t:R`$\Delta T_{lm,3}$`,m:2,u:'°C',a:dl3,tol:.015,f:R`\Delta T_{lm,3}=\frac{\Delta T_1-\Delta T_2}{\ln(\Delta T_1/\Delta T_2)}`,s:R`=\frac{(${fm(Tho3,4)}-${Tci})-(${Thi}-${Tco3})}{\ln[(${fm(Tho3,4)}-${Tci})/(${Thi}-${Tco3})]}`,r:R`=${fm(dl3)}^\circ\text{C}`},
+ {t:R`$U_3$`,m:2,u:'W/m²K',a:U3,tol:.015,f:R`U_3=\frac{q_3}{\pi DL\,\Delta T_{lm,3}}`,s:R`=\frac{${fm(q3)}}{\pi\times${D}\times${Ln}\times${fm(dl3)}}`,r:R`=${fm(U3)}\ \text{W/m}^2\text{K}`},
+ {t:R`Fouling factor`,m:2,u:'m²K/W',a:Rf,tol:.03,f:R`\frac1{U_3}=\frac1{h_i}+\frac1{h_o}+R''_f=\frac1U+R''_f\Rightarrow R''_f=\frac1{U_3}-\frac1U`,s:R`=\frac1{${fm(U3)}}-\frac1{${U}}`,r:R`=${fm(Rf)}\ \text{m}^2\text{K/W}`}],
+ cm:R`Fouling cut $U$ from ${U} to ${fm(U3)} W/m²K, so the water now only reaches ${Tco3} °C instead of ${Tco} °C.`}}};
+VB['8-3']={r:()=>({UA:rnd(500,1000,5),Ch:rnd(200,350,1),k:pick([.5,2]),Thi:rnd(35,40,.2),Tci:rnd(4,10,1)}),
+ b:({UA,Ch,k,Thi,Tci,Cc0})=>{Cc0=Cc0||Math.round(Ch*(k===.5?rnd(2.6,4,.1):rnd(1.2,2,.1)));const Cc=Math.round(Cc0*k);if(Cc<1.15*Ch)return null;const Cr=Ch/Cc,N=UA/Ch,e=eC(N,Cr),q=e*Ch*(Thi-Tci),Tho=Thi-q/Ch,Tco=Tci+q/Cc,Tho0=Thi-eC(N,Ch/Cc0)*(Thi-Tci),hv=k===.5?'halved':'doubled';return{
+ ti:`Milk chiller with ${k===.5?'half':'twice'} the water`,
+ st:R`A counterflow milk chiller has $UA=${UA}$ W/K. Milk ($C_h=${Ch}$ W/K) enters at ${Thi} °C; water enters at ${Tci} °C with $C_c=${Cc0}$ W/K. Using the same $UA$, find the milk and water outlet temperatures when the water flow rate is ${hv} ($C_c=${Cc}$ W/K).`,
+ sch:()=>schHE({ty:'counter',h:{n:'Milk',i:Thi,o:Tho,qo:1},c:{n:'Water',i:Tci,o:Tco,qo:1},info:`UA = ${UA} W/K, water flow ${hv}`}),
+ steps:[
+ {t:R`$C_r$`,m:1,u:'',a:Cr,tol:.015,f:R`C_r=\frac{C_{min}}{C_{max}}`,s:R`=\frac{${Ch}}{${Cc}}`,r:R`=${fm(Cr)}`},
+ {t:R`$NTU$`,m:1,u:'',a:N,tol:.015,f:R`NTU=\frac{UA}{C_{min}}`,s:R`=\frac{${UA}}{${Ch}}`,r:R`=${fm(N)}`},
+ {t:R`$\varepsilon$ (counterflow equation)`,m:2,u:'',a:e,tol:.015,f:R`\varepsilon=\frac{1-\exp[-NTU(1-C_r)]}{1-C_r\exp[-NTU(1-C_r)]}`,s:R`=\frac{1-e^{-${fm(N)}(${fm(1-Cr)})}}{1-${fm(Cr)}\,e^{-${fm(N)}(${fm(1-Cr)})}}`,r:R`=${fm(e)}`},
+ {t:R`Heat rate $q$`,m:1,u:'W',a:q,tol:.02,f:R`q=\varepsilon C_{min}(T_{h,i}-T_{c,i})`,s:R`=${fm(e)}\times${Ch}\times(${Thi}-${Tci})`,r:R`=${fm(q)}\ \text{W}`},
+ {t:R`Milk outlet $T_{h,o}$`,m:1,u:'°C',a:Tho,abs:.4,f:R`T_{h,o}=T_{h,i}-\frac q{C_h}`,s:R`=${Thi}-\frac{${fm(q)}}{${Ch}}`,r:R`=${fm(Tho)}^\circ\text{C}`},
+ {t:R`Water outlet $T_{c,o}$`,m:1,u:'°C',a:Tco,abs:.5,f:R`T_{c,o}=T_{c,i}+\frac q{C_c}`,s:R`=${Tci}+\frac{${fm(q)}}{${Cc}}`,r:R`=${fm(Tco)}^\circ\text{C}`}],
+ cm:R`With the original water flow ($C_c=${Cc0}$ W/K) the milk would leave at ${fm(Tho0)} °C, so ${k===.5?'halving':'doubling'} the water moves the milk outlet by ${fm(Math.abs(Tho-Tho0),2)} °C: the milk side ($C_{min}$) limits the exchanger.`}}};
+
+/* attach: each level problem gets v() returning the same question with new numbers */
+for(const key in VB){const [i,k]=key.split('-').map(Number),O=LV[i].probs[k],V=VB[key];
+ O.v=()=>{for(let t=0;t<800;t++){let x=null;try{x=V.b(V.r())}catch(e){x=null}if(x)return Object.assign({},O,x,{src:O.src+NEWN})}return O}}
+
 /* ===== state and saving ===== */
 const KEY='heatquest-v1';
 let S={xp:0,lv:{},open:false,exam:null};
@@ -840,7 +1208,7 @@ const nextLvl=()=>{let p=0;while(p<LV.length&&S.lv[p])p++;return p};
 function home(){view={scr:'home'};run=null;setMini(false);drawMap();const p=nextLvl();
  app.innerHTML=`<div class="hub"><button type="button" id="h-next" class="hot"><b>${p<LV.length?'Continue: level '+(p+1):'Face the final exam'}</b><span>${p<LV.length?SHORT[p]:'Four calculation questions and a theory bonus'}</span></button><button type="button" id="h-vault"><b>Formula vault</b><span>Every formula, and which method to use when</span></button><button type="button" id="h-lab"><b>Chart lab</b><span>All F and ε–NTU charts, with exact values to check your reading</span></button><button type="button" id="h-arena"><b>Practice arena</b><span>Full exam-style problems with new numbers each time</span></button></div>
  ${audHTML()}
- <div class="howto"><div><b>Learn, then solve.</b> Each level teaches with diagrams and charts, then sets full exam problems. Every step carries marks, like your paper.</div><div><b>Marking.</b> Full marks on the first try, half after one wrong try or a hint. Each step then shows the working: equation, numbers, result. Every problem ends with a model answer laid out like the answer sheets.</div><div><b>Bonus theory.</b> Written questions marked against key points, worth bonus marks only, as on your assessment. Type 13500, 1.35e4 or 1.35x10^4; answers within about 2 % count.</div></div>
+ <div class="howto"><div><b>Learn, then solve.</b> Each level teaches with diagrams and charts, then sets full exam problems. Every step carries marks, like your paper.</div><div><b>Marking.</b> Full marks on the first try, half after one wrong try or a hint. Each step then shows the working: equation, numbers, result. Every problem ends with a model answer laid out like the answer sheets. Lost marks? Press <b>↻ Same question, new numbers</b> to practise it again; your best attempt counts.</div><div><b>Bonus theory.</b> Written questions marked against key points, worth bonus marks only, as on your assessment. Type 13500, 1.35e4 or 1.35x10^4; answers within about 2 % count.</div><div><b>Stuck? Ask Claude.</b> Every step, learn card and theory question has an Ask Claude button. It opens Claude in a new tab with the problem and your question ready, using your own Claude account (a free one works).</div></div>
  <div class="row" style="margin-top:16px;justify-content:space-between"><button class="lnk" type="button" id="h-open">${S.open?'Lock levels in order again':'Open all levels (revision mode)'}</button><button class="lnk" type="button" id="h-reset" style="color:var(--hot)">Reset progress</button></div>
  <div class="pop" id="h-conf" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="h-conf-t" aria-describedby="h-conf-d"><h3 id="h-conf-t">Reset your progress?</h3><p id="h-conf-d">Are you sure you want to reset all your progress? You won't be able to restore it afterwards.</p><div class="row"><button type="button" class="btn hot" id="h-conf-yes">Yes, I'm sure</button><button type="button" class="btn ghost" id="h-conf-no">No, I don't want to</button></div></div></div>
  <p class="note">Your progress is saved in this browser on this device. Visits are counted anonymously (no cookies, no personal data). Tip: on a phone, use “Add to Home Screen” to install Heat Quest as an app.</p>`;
@@ -860,12 +1228,13 @@ const head=(t,sub)=>`<div class="lhead"><h2>${t}</h2><small>${sub||''}</small></
 const tabs=(i,on)=>`<div class="tabs"><button type="button" data-tab="learn" aria-pressed="${on==='learn'}">Learn</button><button type="button" data-tab="probs" aria-pressed="${on==='probs'}">Exam problems (${LV[i].probs.length})</button><button type="button" data-tab="th" aria-pressed="${on==='th'}">Bonus theory (${LV[i].th.length})</button></div>`;
 function wireTabs(i){app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;t==='learn'?openLevel(i):t==='probs'?startLevel(i):startTheory(i)})}
 const figHTML=k=>FIG[k]?`<div class="fig">${FIG[k]()}</div>`:'';
-const plotHTML=k=>PLOT[k]?`<div class="fig">${PLOT[k]()}</div>`:'';
+const plotHTML=k=>typeof k==='function'?`<div class="fig">${k()}</div>`:PLOT[k]?`<div class="fig">${PLOT[k]()}</div>`:'';
 
 function openLevel(i){view={scr:'level',i};setMini(true);gc('level-'+(i+1)+'-opened','Level '+(i+1)+' opened: '+LV[i].n);const Lv=LV[i];let c=0;const nC=Lv.learn.length+1;
  const draw=()=>{if(c<Lv.learn.length){const cd=Lv.learn[c];
    app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+`<div class="dots">${Array.from({length:nC},(_,k)=>`<i class="${k<=c?'on':''}"></i>`).join('')}</div><article class="card"><h3>${tx(cd.h)}</h3>${cd.fig?figHTML(cd.fig):''}${cd.plot?plotHTML(cd.plot):''}${cd.b?`<p>${tx(cd.b)}</p>`:''}${(cd.f||[]).map(f=>`<div class="fx">${K(f,true)}</div>`).join('')}${cd.l?`<ul>${cd.l.map(x=>`<li>${tx(x)}</li>`).join('')}</ul>`:''}<div class="chs"></div>${cd.t?`<div class="tip"><b>Exam tip.</b> ${tx(cd.t)}</div>`:''}</article>`+nav();
-   if(cd.ch){const box=app.querySelector('.chs');cd.ch.forEach(k=>box.append(chart(k,{})))}}
+   if(cd.ch){const box=app.querySelector('.chs');cd.ch.forEach(k=>box.append(chart(k,{})))}
+   app.querySelector('article.card').append(askEl(q=>cardPrompt(i,cd)+ASK_CARD+askQ(q),'e.g. Can you explain this with a simple example?'))}
   else{app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+`<div class="dots">${Array.from({length:nC},()=>'<i class="on"></i>').join('')}</div><article class="card"><h3>Quick check</h3><p class="note">Not graded: just make sure the ideas stuck before the exam problems.</p><div id="qc"></div></article>`+nav();
    const qc=$('#qc');Lv.quick.forEach(q=>{const d=document.createElement('div');d.className='unit';qc.append(d);mcqUnit(d,q,'level',(p)=>{S.xp+=p?1:0;save();chips()})})}
   wireTabs(i);
@@ -878,11 +1247,14 @@ function startTheory(i){run={mode:'level',i,items:LV[i].th.map(Q=>({k:'t',Q})),k
 function playNext(){const r=run;scrollTo(0,0);if(r.k>=r.items.length)return finish();const it=r.items[r.k];
  const nP=r.items.filter(x=>x.k==='p').length,idx=r.items.slice(0,r.k+1).filter(x=>x.k===it.k).length;
  const title=r.mode==='level'?'Level '+(r.i+1)+' · '+LV[r.i].n:r.mode==='exam'?'Final exam':'Practice arena';
- app.innerHTML=head(title,r.mode==='level'?LV[r.i].s:r.mode==='exam'?'One try per answer · no hints':'')+(r.mode==='level'?tabs(r.i,it.k==='p'?'probs':'th'):'')+`<div class="qmeta"><span>${it.k==='p'?'Question '+idx+' of '+nP:'Bonus theory '+idx+' of '+(r.items.length-nP)}</span><span>${r.pts} / ${r.max} marks${r.b?' · +'+r.b+' bonus':''}</span></div><div class="bar"><i style="width:${100*r.k/r.items.length}%"></i></div><div id="stage"></div>`;
+ app.innerHTML=head(title,r.mode==='level'?LV[r.i].s:r.mode==='exam'?'One try per answer · no hints':'')+(r.mode==='level'?tabs(r.i,it.k==='p'?'probs':'th'):'')+`<div class="qmeta"><span>${it.k==='p'?'Question '+idx+' of '+nP:'Bonus theory '+idx+' of '+(r.items.length-nP)}</span><span id="qm">${r.pts} / ${r.max} marks${r.b?' · +'+r.b+' bonus':''}</span></div><div class="bar"><i style="width:${100*r.k/r.items.length}%"></i></div><div id="stage"></div>`;
  if(r.mode==='level')wireTabs(r.i);
  const after=()=>{const nx=document.createElement('div');nx.className='nav';nx.style.marginTop='14px';nx.innerHTML=`<span></span><button type="button" class="btn hot" id="nx">${r.k<r.items.length-1?(r.items[r.k+1].k==='t'&&it.k==='p'?'Bonus theory round →':'Next question →'):'See results →'}</button>`;$('#stage').append(nx);$('#nx').onclick=()=>{r.k++;playNext()}};
- if(it.k==='p')renderProblem(it.P,$('#stage'),r.mode,(p,m)=>{r.pts+=p;r.max+=m;if(p<m*.7)r.miss.push(it.P.ti);after()},(p)=>{S.xp+=p;save();chips();mark(true)});
- else renderTheory(it.Q,$('#stage'),(b,bm)=>{r.b+=b;r.bmax+=bm;S.xp+=b;save();chips();mark(true);after()});
+ if(it.k==='p'){const pc=document.createElement('div');$('#stage').append(pc);let counted=false,best=0,m0=0;
+  const updQM=()=>{const e=$('#qm');if(e)e.textContent=`${Math.round(r.pts*2)/2} / ${r.max} marks${r.b?' · +'+r.b+' bonus':''}`};
+  const show=P=>{pc.innerHTML='';renderProblem(P,pc,r.mode,(p,m)=>{if(!counted){counted=true;m0=m;best=p;r.pts+=p;r.max+=m;if(p<m*.7)r.miss.push(it.P.ti);after()}else{const sc=Math.round(p/m*m0*2)/2;if(sc>best){r.pts+=sc-best;best=sc;if(sc>=m0*.7)r.miss=r.miss.filter(t=>t!==it.P.ti)}}updQM()},(p)=>{S.xp+=p;save();chips();mark(true)},r.mode!=='exam'&&it.P.v?()=>{show(it.P.v());gc('new-numbers','Same question, new numbers');pc.scrollIntoView({block:'start'})}:null)};
+  show(it.P)}
+ else renderTheory(it.Q,$('#stage'),(b,bm)=>{r.b+=b;r.bmax+=bm;S.xp+=b;save();chips();mark(true);after()},r.mode);
  snap()}
 
 function finish(){const r=run,pct=r.max?r.pts/r.max:0,st=r.max?(pct>=.9?3:pct>=.7?2:pct>=.4?1:0):0;
@@ -899,6 +1271,39 @@ function finish(){const r=run,pct=r.max?r.pts/r.max:0,st=r.max?(pct>=.9?3:pct>=.
  if($('#r-next'))$('#r-next').onclick=()=>openLevel(r.i+1);if($('#r-exam'))$('#r-exam').onclick=examIntro;
  scrollTo(0,0);snap()}
 
+/* ===== Ask Claude: opens claude.ai in a new tab with the question ready (also copied) ===== */
+const pt=s=>String(s||'').replace(/\*\*(.+?)\*\*/g,'$1').trim();
+const ASK_HEAD="I'm studying for a Heat and Mass Transfer exam (convection, Chapter 6, and heat exchangers, Chapter 11) with the Heat Quest study game. Please explain like a patient tutor, step by step, using the same notation and method as below. The maths below is written in LaTeX.";
+const ASK_DONE="\n\nPlease explain this step clearly: why this formula (or choice) is used, where each number comes from, and one common mistake to avoid.";
+const ASK_TODO="\n\nI haven't finished this step yet. Please guide me toward the method (which formula, which values and why) without giving me the final number, so I can work it out myself.";
+const ASK_CARD="\n\nPlease explain this in simple words, then show briefly how it is used in a typical exam calculation.";
+const ASK_TH="\n\nPlease help me write a full exam answer that covers the key points, and explain each point briefly.";
+const ASK_THA="\n\nPlease mark my answer like an examiner: which points I covered, what is missing or wrong, then give a model answer.";
+const askQ=q=>q?'\n\nMy question: '+q:'';
+const wkt=(x,full)=>x.mc?(x.mc[0]==='above'?'The average curve lies above the local curve, with the same falling shape.':pt(x.mc[0])):'$'+[x.f,full?x.s:'',x.r].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()+'$';
+function stepPrompt(P,j,done){const st=P.steps[j];let s=`PROBLEM: ${pt(P.ti)} (${P.src})\n${pt(P.st)}\n\nFind:\n${P.find.map((f,i)=>`${i+1}. ${pt(f)}`).join('\n')}`;
+ if(P.pr)s+=`\n\nProperties: ${pt(P.pr)}`;
+ if(j>0)s+=`\n\nEarlier steps (already solved):\n${P.steps.slice(0,j).map((x,i)=>`(${LET[i]}) ${pt(x.t)}: ${wkt(x,false)}`).join('\n')}`;
+ s+=`\n\nSTEP I'M ON: (${LET[j]}) ${pt(st.t)} [${st.m} mark${st.m>1?'s':''}${st.u?', answer in '+st.u:''}]`;
+ if(done){s+=`\nModel working: ${wkt(st,true)}`;if(st.w)s+=`\nNote: ${pt(st.w)}`}
+ return s}
+function cardPrompt(i,cd){let s=`TOPIC: Level ${i+1}, ${LV[i].n} (${LV[i].s}): ${pt(cd.h)}`;if(cd.b)s+=`\n${pt(cd.b)}`;if(cd.f)s+=`\nFormulas:\n${cd.f.map(f=>'$$'+f+'$$').join('\n')}`;if(cd.l)s+=`\nKey points:\n${cd.l.map(x=>'- '+pt(x)).join('\n')}`;if(cd.t)s+=`\nExam tip: ${pt(cd.t)}`;if(cd.ch)s+=`\n(The card shows these charts: ${cd.ch.map(k=>CH[k].t).join('; ')}.)`;return s}
+function thPrompt(Q,rev,ans){let s=`BONUS THEORY QUESTION (written answer, marked against key points):\n${pt(Q.q)}`;if(rev)s+=`\n\nMarking points:\n${Q.p.map(x=>'- '+pt(x)).join('\n')}`;if(ans)s+=`\n\nMY ANSWER:\n${ans}`;return s}
+function fbCopy(t){try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.top='0';a.style.opacity='0';document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
+function copyText(t){try{if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(()=>true,()=>fbCopy(t))}catch(e){}return Promise.resolve(fbCopy(t))}
+const ASK_MAX=7000;
+const askURL=m=>{const q=encodeURIComponent(m);return q.length<=ASK_MAX?'https://claude.ai/new?q='+q:'https://claude.ai/new'};
+function askEl(build,ph){const d=document.createElement('div');d.className='clask';const id='aq'+rid();
+ d.innerHTML=`<button type="button" class="askbtn" aria-expanded="false">Stuck? Ask Claude</button><div class="askp" hidden><label for="${id}" class="note">What's confusing you? (optional)</label><textarea id="${id}" rows="2" placeholder="${esc(ph)}"></textarea><div class="row"><a class="btn" data-k="go" href="https://claude.ai/new" target="_blank" rel="noopener">Open in Claude ↗</a><button type="button" class="btn ghost" data-k="cp">Copy message</button></div><p class="note askn">Claude opens in a new tab with the details from this page and your question ready to send, using your own Claude account (a free one works). The message is copied too: if Claude's message box is empty, just paste it. Your progress here stays as it is.</p><details><summary>See the message</summary><pre class="askpre"></pre></details></div>`;
+ const b=d.querySelector('.askbtn'),p=d.querySelector('.askp'),ta=d.querySelector('textarea'),pre=d.querySelector('.askpre'),go=d.querySelector('[data-k=go]');
+ const msg=()=>ASK_HEAD+'\n\n'+build(ta.value.trim());
+ const upd=()=>{const m=msg();pre.textContent=m;go.href=askURL(m);return m};
+ b.onclick=()=>{p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden){upd();ta.focus({preventScroll:true})}};
+ ta.oninput=upd;
+ d.querySelector('[data-k=cp]').onclick=()=>{copyText(upd()).then(ok=>toast(ok?'Message copied: paste it into Claude':'Copy failed: open "See the message" and copy it from there'))};
+ go.onclick=()=>{copyText(upd());gc('ask-claude','Opened Claude for help')};
+ return d}
+
 /* ===== problem renderer ===== */
 function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s+/g,'');const fr=s.match(/^([-+]?[\d.]+)\/([\d.]+)$/);if(fr)return parseFloat(fr[1])/parseFloat(fr[2]);s=s.replace(/[−–]/g,'-').replace(/[×xX*]10\^?\(?([-+]?\d+)\)?/,'e$1').replace(/^10\^\(?([-+]?\d+)\)?$/,'1e$1');if(/,\d{3}(\D|$)/.test(s)&&!/\./.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');s=s.replace(/[^0-9eE.+-]/g,'');return s?parseFloat(s):NaN}
 function near(v,u){const tol=u.abs!=null?u.abs:Math.abs(u.a)*(u.tol||.025);return Math.abs(v-u.a)<=tol+1e-12}
@@ -907,25 +1312,29 @@ const work=st=>{if(!st.f)return '';const i=eqAt(st.f);let s=i>0?st.f.slice(0,i)+
 const LET='abcdefghijklmnop';
 const totalMarks=P=>1+P.steps.reduce((a,s)=>a+s.m,0);
 function modelHTML(P){return `<div class="model"><h4>Model answer (exam write-up)</h4><div class="sec">KNOWN</div><p>${tx(P.st)}</p><div class="sec">FIND</div><ol>${P.find.map(f=>`<li>${tx(f)}</li>`).join('')}</ol><div class="sec">SCHEMATIC</div><div class="fig">${P.sch()}</div><div class="sec">ASSUMPTIONS</div><ol>${P.as.map(a=>`<li>${tx(a)}</li>`).join('')}</ol>${P.pr?`<div class="sec">PROPERTIES</div><p>${tx(P.pr)}</p>`:''}<div class="sec">ANALYSIS</div>${P.steps.map((s,j)=>`<p><b>(${LET[j]}) ${tx(s.t)}</b></p>${s.mc?`<p>${s.mc[0]==='above'?'The average curve lies above the local curve, same shape.':tx(s.mc[0])}</p>`:work(s)}${s.w?`<p class="note">${tx(s.w)}</p>`:''}`).join('')}${P.plot?plotHTML(P.plot):''}<div class="sec">COMMENTS</div><p>${tx(P.cm||'')}</p></div>`}
-function renderProblem(P,box,mode,done,onStep){const card=document.createElement('div');card.className='card';box.append(card);
+function renderProblem(P,box,mode,done,onStep,regen){
+ const canRe=!!regen&&mode!=='exam';
+ const reBtn=()=>{const b=document.createElement('button');b.type='button';b.className='btn retry';b.textContent='↻ Same question, new numbers';b.onclick=()=>regen();return b};const card=document.createElement('div');card.className='card';box.append(card);
  const tm=totalMarks(P);
  card.innerHTML=`<div class="ptag">${esc(P.src)} · ${tm} marks</div><h3>${tx(P.ti)}</h3><div class="given">${tx(P.st)}</div><div class="fig">${P.sch()}</div><div class="find"><b>Find:</b><ol>${P.find.map(f=>`<li>${tx(f)}</li>`).join('')}</ol></div><div class="units"></div>`;
  const units=card.querySelector('.units');let got=0,k=-1;
  const next=()=>{k++;if(k===0)return setupUnit(units,P,p=>{got+=p;onStep(p);if(P.pr){const d=document.createElement('div');d.className='props';d.innerHTML=`<b>Properties:</b> ${tx(P.pr)}`;units.append(d)}next()});
-  const j=k-1;if(j>=P.steps.length){const e=document.createElement('div');e.className='unit';e.innerHTML=`${P.plot?plotHTML(P.plot):''}<p><b>Comments.</b> ${tx(P.cm||'')}</p><div class="row"><button type="button" class="btn ghost" data-a="mod">Show the full model answer</button></div><div class="mod"></div>`;units.append(e);const mb=e.querySelector('[data-a=mod]'),md=e.querySelector('.mod');mb.onclick=()=>{if(md.innerHTML){md.innerHTML='';mb.textContent='Show the full model answer'}else{md.innerHTML=modelHTML(P);mb.textContent='Hide the model answer'}};done(got,tm);return}
-  stepUnit(units,P.steps[j],j,mode,p=>{got+=p;onStep(p);next()})};
+  const j=k-1;if(j>=P.steps.length){const e=document.createElement('div');e.className='unit';e.innerHTML=`${P.plot?plotHTML(P.plot):''}<p><b>Comments.</b> ${tx(P.cm||'')}</p><div class="row"><button type="button" class="btn ghost" data-a="mod">Show the full model answer</button></div><div class="mod"></div>`;units.append(e);if(canRe&&mode==='level'&&got<tm)e.querySelector('.row').append(reBtn());const mb=e.querySelector('[data-a=mod]'),md=e.querySelector('.mod');mb.onclick=()=>{if(md.innerHTML){md.innerHTML='';mb.textContent='Show the full model answer'}else{md.innerHTML=modelHTML(P);mb.textContent='Hide the model answer'}};done(got,tm);return}
+  stepUnit(units,P.steps[j],j,mode,(p,el)=>{got+=p;onStep(p);if(canRe&&p<P.steps[j].m&&el){const w=document.createElement('div');w.className='rtry';w.innerHTML='<span class="note">Lost marks here? Practise the same question with new numbers:</span>';w.append(reBtn());el.insertBefore(w,el.querySelector('.clask'))}next()},P)};
  next()}
 function setupUnit(box,P,cb){const d=document.createElement('div');d.className='unit';const items=[R`Schematic with all the given values (and a $T$–$x$ sketch for exchangers)`,...P.as];
  d.innerHTML=`<div class="shead"><b>Set-up: schematic and assumptions</b><span class="mkb">1 mark</span></div><p class="note" style="margin:6px 0">On your paper, draw the schematic and list your assumptions, as the answer sheets do. Then reveal the model list and tick what you wrote.</p><div class="row"><button type="button" class="btn" data-a="rev">Reveal model assumptions</button></div><div class="chk" hidden>${items.map((a,i)=>`<label><input type="checkbox" id="su${i}${rid()}"><span>${tx(a)}</span></label>`).join('')}</div><div class="row" hidden><button type="button" class="btn hot" data-a="mk">Mark my set-up</button></div><div class="fb"></div>`;
  box.append(d);const ch=d.querySelector('.chk'),rw=d.querySelectorAll('.row')[1];
  d.querySelector('[data-a=rev]').onclick=e=>{e.target.disabled=true;ch.hidden=false;rw.hidden=false};
  d.querySelector('[data-a=mk]').onclick=e=>{e.target.disabled=true;const n=[...ch.querySelectorAll('input')].filter(x=>x.checked).length,f=n/items.length,p=f>=.6?1:f>0?.5:0;ch.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=d.querySelector('.fb');fb.className='fb '+(p===1?'ok':'no');fb.innerHTML=`<b>${p} / 1 mark</b>${p<1?'Examiners give this mark for a clear schematic plus the main assumptions. Keep the list above in mind.':'Good set-up.'}`;cb(p)}}
-function stepUnit(box,st,j,mode,cb){const d=document.createElement('div');d.className='unit';const id='in'+rid();
+function stepUnit(box,st,j,mode,cb,P){const d=document.createElement('div');d.className='unit';const id='in'+rid();
  d.innerHTML=`<div class="shead"><b>(${LET[j]}) ${tx(st.t)}</b><span class="mkb">${st.m} mark${st.m>1?'s':''}</span></div><div class="chartslot"></div>`+(st.mc?'':`<div class="row" style="margin-top:8px"><input id="${id}" inputmode="text" autocomplete="off" aria-label="Your answer"><span class="u">${st.u||''}</span><button type="button" class="btn" data-a="chk">Check</button>${mode!=='exam'&&st.h?'<button type="button" class="btn ghost" data-a="hint">Hint</button>':''}${mode!=='exam'?'<button type="button" class="lnk" data-a="show">Show working</button>':''}</div><div class="hintx"></div><div class="fb"></div>`);
  box.append(d);if(st.ch)d.querySelector('.chartslot').append(chart(st.ch.k,st.ch));
- if(st.mc){const o={q:'',o:st.mc,why:st.w||'',sk:st.mc[0]==='above',skm:st.skm};mcqUnit(d,o,mode,p=>cb(p?(p===10?st.m:st.m/2):0),true);return}
+ let fin=false;const ask=askEl(q=>stepPrompt(P,j,fin)+(fin?ASK_DONE:ASK_TODO)+askQ(q),'e.g. Why is this formula used here?');if(mode==='exam')ask.hidden=true;
+ const cb0=cb;cb=p=>{fin=true;ask.hidden=false;cb0(p,d)};
+ if(st.mc){const o={q:'',o:st.mc,why:st.w||'',sk:st.mc[0]==='above',skm:st.skm};mcqUnit(d,o,mode,p=>cb(p?(p===10?st.m:st.m/2):0),true);d.append(ask);return}
  const inp=d.querySelector('input'),fb=d.querySelector('.fb');let tries=0,hinted=false,over=false;
- const end=(p,ok,msg)=>{over=true;inp.disabled=true;d.querySelectorAll('button').forEach(b=>b.disabled=true);fb.className='fb '+(ok?'ok':'no');fb.innerHTML=`<b>${msg} · ${p} / ${st.m}</b>${work(st)||'Answer: '+fm(st.a)}${st.w?`<div class="note">${tx(st.w)}</div>`:''}`;cb(p)};
+ const end=(p,ok,msg)=>{over=true;inp.disabled=true;d.querySelectorAll('[data-a]').forEach(b=>b.disabled=true);fb.className='fb '+(ok?'ok':'no');fb.innerHTML=`<b>${msg} · ${p} / ${st.m}</b>${work(st)||'Answer: '+fm(st.a)}${st.w?`<div class="note">${tx(st.w)}</div>`:''}`;cb(p)};
  const chk=()=>{if(over)return;const v=parseNum(inp.value);if(!isFinite(v)){fb.className='fb no';fb.innerHTML='<b>Type a number first.</b>';return}tries++;
   if(near(v,st)){const full=tries===1&&!hinted;end(full?st.m:st.m/2,true,tries===1?'Correct':'Correct on try '+tries);return}
   let why='Not quite.';if(near(-v,st))why='The size is right; check the sign.';else if(near(v*1000,st)||near(v/1000,st))why='Off by a factor of 1000: check W vs kW, or mm vs m.';else if(st.a!==0&&Math.abs(v/st.a-1)<.12)why='Close. Check rounding or a property value.';
@@ -933,17 +1342,18 @@ function stepUnit(box,st,j,mode,cb){const d=document.createElement('div');d.clas
  d.querySelector('[data-a=chk]').onclick=chk;inp.addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
  const hb=d.querySelector('[data-a=hint]');if(hb)hb.onclick=()=>{hinted=true;const h=d.querySelector('.hintx');h.style.display='block';h.innerHTML=tx(st.h);hb.disabled=true};
  const sb=d.querySelector('[data-a=show]');if(sb)sb.onclick=()=>end(0,false,'Working');
- if(j>0)inp.focus({preventScroll:true})}
+ d.append(ask);if(j>0)inp.focus({preventScroll:true})}
 function mcqUnit(d,it,mode,cb,inStep){const idx=it.o.map((_,k)=>k).sort(()=>Math.random()-.5);let tries=0,over=false;const w=document.createElement('div');
  w.innerHTML=`${it.q?`<div class="ask">${tx(it.q)}</div>`:''}<div class="opts${it.sk?' sk':''}" style="margin-top:8px">${idx.map(k=>`<button type="button" data-k="${k}">${it.sk?sketch(it.o[k],it.skm):tx(it.o[k])}</button>`).join('')}</div><div class="fb"></div>`;d.append(w);
  const fb=w.querySelector('.fb');
  w.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(over||b.disabled)return;const k=+b.dataset.k;tries++;
   if(k===0){b.classList.add('ok');over=true;fb.className='fb ok';fb.innerHTML=`<b>Correct</b>${tx(it.why)}`;w.querySelectorAll('.opts button').forEach(x=>x.disabled=true);cb(tries===1?10:5)}
   else{b.classList.add('no');b.disabled=true;if(mode==='exam'||tries>=2){over=true;w.querySelector('.opts button[data-k="0"]').classList.add('ok');fb.className='fb no';fb.innerHTML=`<b>Not quite</b>${tx(it.why)}`;w.querySelectorAll('.opts button').forEach(x=>x.disabled=true);cb(0)}else{fb.className='fb no';fb.innerHTML='<b>Not quite. One more try.</b>'}}})}
-function renderTheory(Q,box,done){const card=document.createElement('div');card.className='card';box.append(card);const id='ta'+rid();
+function renderTheory(Q,box,done,mode){const card=document.createElement('div');card.className='card';box.append(card);const id='ta'+rid();
  card.innerHTML=`<div class="ptag">Bonus theory · up to ${Q.p.length} bonus marks</div><h3>Bonus question</h3><div class="given">${tx(Q.q)}</div><label for="${id}" class="note">Write your answer as you would on the paper (not marked automatically):</label><textarea id="${id}" rows="7"></textarea><div class="row"><button type="button" class="btn" data-a="rev">Reveal the marking points</button></div><div class="tm" hidden><p style="margin-top:12px"><b>Marking points.</b> Tick each one your answer covered (1 bonus mark each):</p>${Q.fig?figHTML(Q.fig):''}${Q.plot?plotHTML(Q.plot):''}<div class="chk">${Q.p.map((p,i)=>`<label><input type="checkbox" id="${id}c${i}"><span>${tx(p)}</span></label>`).join('')}</div><div class="row"><button type="button" class="btn hot" data-a="mk">Score my answer</button></div><div class="fb"></div></div>`;
  const tm=card.querySelector('.tm');card.querySelector('[data-a=rev]').onclick=e=>{e.target.disabled=true;tm.hidden=false};
- card.querySelector('[data-a=mk]').onclick=e=>{e.target.disabled=true;const n=[...tm.querySelectorAll('input')].filter(x=>x.checked).length;tm.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=tm.querySelector('.fb');fb.className='fb '+(n>=Q.p.length-1?'ok':'no');fb.innerHTML=`<b>+${n} bonus mark${n===1?'':'s'}</b>${n<Q.p.length?'Add the unticked points to your notes: those are the marks you would lose.':'Complete answer.'}`;done(n,Q.p.length)}}
+ card.querySelector('[data-a=mk]').onclick=e=>{e.target.disabled=true;const n=[...tm.querySelectorAll('input')].filter(x=>x.checked).length;tm.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=tm.querySelector('.fb');fb.className='fb '+(n>=Q.p.length-1?'ok':'no');fb.innerHTML=`<b>+${n} bonus mark${n===1?'':'s'}</b>${n<Q.p.length?'Add the unticked points to your notes: those are the marks you would lose.':'Complete answer.'}`;ask.hidden=false;done(n,Q.p.length)}
+ const ans=card.querySelector('textarea'),ask=askEl(q=>{const a=ans.value.trim();return thPrompt(Q,!tm.hidden,a)+(a?ASK_THA:ASK_TH)+askQ(q)},'e.g. Is my answer enough for full marks?');if(mode==='exam')ask.hidden=true;card.append(ask)}
 
 /* ===== charts ===== */
 function chart(kind,o){o=o||{};const C=CH[kind];const box=document.createElement('div');box.className='chartbox';
@@ -994,7 +1404,7 @@ function lab(){view={scr:'lab'};setMini(true);let k='F1';
 /* ===== arena ===== */
 function arena(){view={scr:'arena'};setMini(true);run=null;const g6=Object.entries(G).filter(([,g])=>g.c===6),g11=Object.entries(G).filter(([,g])=>g.c===11);
  app.innerHTML=head('Practice arena','Full exam-style problems with fresh numbers')+`<p class="note" style="margin-top:0">Chapter 6: convection</p><div class="pick">${g6.map(([id,g])=>`<button type="button" data-g="${id}">${g.n}</button>`).join('')}</div><p class="note">Chapter 11: heat exchangers</p><div class="pick">${g11.map(([id,g])=>`<button type="button" data-g="${id}">${g.n}</button>`).join('')}</div><div id="ar"></div>`;
- const go=id=>{gc('practice','Practice arena used');document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===id));const box=$('#ar');box.innerHTML='';renderProblem(G[id].f(),box,'arena',(p,m)=>{const n=document.createElement('div');n.className='nav';n.innerHTML=`<span class="note">${p} / ${m} marks</span><button type="button" class="btn hot">New numbers →</button>`;box.append(n);n.querySelector('button').onclick=()=>{go(id);box.scrollIntoView({block:'start'})}},p=>{S.xp+=p;save();chips();mark(true)})};
+ const go=id=>{gc('practice','Practice arena used');document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===id));const box=$('#ar');box.innerHTML='';renderProblem(G[id].f(),box,'arena',(p,m)=>{const n=document.createElement('div');n.className='nav';n.innerHTML=`<span class="note">${p} / ${m} marks</span><button type="button" class="btn hot">New numbers →</button>`;box.append(n);n.querySelector('button').onclick=()=>{go(id);box.scrollIntoView({block:'start'})}},p=>{S.xp+=p;save();chips();mark(true)},()=>{gc('new-numbers','Same question, new numbers');go(id);box.scrollIntoView({block:'start'})})};
  document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>go(b.dataset.g));scrollTo(0,0);snap()}
 
 /* ===== exam ===== */
