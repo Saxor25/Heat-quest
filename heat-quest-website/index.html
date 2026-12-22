@@ -165,6 +165,7 @@ textarea{font:inherit;font-size:16px;width:100%;border-radius:12px;border:2px so
 .pick button[aria-pressed=true]{background:var(--hot);color:#fff}
 .note{font-size:14px;color:var(--mut)}
 [hidden]{display:none!important}
+.resume{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:var(--coldbg);border-radius:12px;padding:10px 14px;margin:0 0 12px}
 .rtry{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
 .btn.retry{background:var(--hot);color:#fff}
 .clask{margin-top:12px}
@@ -843,6 +844,7 @@ VB['1-1']={r:()=>({Ti:rnd(10,30,5),Ts:rnd(60,150,10),b:rnd(200,900,50),Ln:pick([
  st:R`Air at ${Ti} °C moves over a flat plate of length $L=${Ln}$ m with surface temperature ${Ts} °C. The temperature distribution is $T(x,y)=${Ti}+${dT}\,e^{-${b}xy}$. Determine $h_x$, plot it over $x$, and evaluate the average heat transfer coefficient for the plate.`,
  sch:()=>schPlate({fl:'Air',top:`T∞ = ${Ti} °C`,ts:`Tₛ = ${Ts} °C`,L:`${Ln} m`,lines:[`T(x,y) = ${Ti} + ${dT} e^(−${b}xy)`]}),
  pr:R`Air at $(${Ts}+${Ti})/2=${fm(Tf)}$ °C: $k_f=${k}$ W/m·K.`,
+ find:[R`$h_x$ and its plot`,R`$\bar h$ over $0\le x\le${Ln}$ m`],
  steps:[
  {t:'Film temperature',m:1,u:'°C',a:Tf,f:R`T_{avg}=\frac{T_s+T_\infty}{2}`,s:R`=\frac{${Ts}+${Ti}}{2}`,r:R`=${fm(Tf)}^\circ\text{C}`},
  {t:R`Wall gradient at $x=1$ m`,m:2,u:'°C/m',a:-dT*b,h:R`$\partial T/\partial y=${dT}(-${b}x)e^{-${b}xy}$`,f:R`\left.\frac{\partial T}{\partial y}\right|_{y=0}=-${dT}\times${b}\,x`,s:R`=${fm(-dT*b)}\times1`,r:R`=${fm(-dT*b)}\ {}^\circ\text{C/m}`},
@@ -1137,7 +1139,7 @@ VB['8-2']={r:()=>({Thi:rnd(130,180,5),dh:rnd(10,30,5),Tci:rnd(10,30,5),Tco:rnd(6
  {t:R`$U_3$`,m:2,u:'W/m²K',a:U3,tol:.015,f:R`U_3=\frac{q_3}{\pi DL\,\Delta T_{lm,3}}`,s:R`=\frac{${fm(q3)}}{\pi\times${D}\times${Ln}\times${fm(dl3)}}`,r:R`=${fm(U3)}\ \text{W/m}^2\text{K}`},
  {t:R`Fouling factor`,m:2,u:'m²K/W',a:Rf,tol:.03,f:R`\frac1{U_3}=\frac1{h_i}+\frac1{h_o}+R''_f=\frac1U+R''_f\Rightarrow R''_f=\frac1{U_3}-\frac1U`,s:R`=\frac1{${fm(U3)}}-\frac1{${U}}`,r:R`=${fm(Rf)}\ \text{m}^2\text{K/W}`}],
  cm:R`Fouling cut $U$ from ${U} to ${fm(U3)} W/m²K, so the water now only reaches ${Tco3} °C instead of ${Tco} °C.`}}};
-VB['8-3']={r:()=>({UA:rnd(500,1000,5),Ch:rnd(200,350,1),k:pick([.5,2]),Thi:rnd(35,40,.2),Tci:rnd(4,10,1)}),
+VB['8-3']={r:()=>{const Ch=rnd(200,350,1),k=pick([.5,2]);return{UA:rnd(500,1000,5),Ch,k,Thi:rnd(35,40,.2),Tci:rnd(4,10,1),Cc0:Math.round(Ch*(k===.5?rnd(2.6,4,.1):rnd(1.2,2,.1)))}},
  b:({UA,Ch,k,Thi,Tci,Cc0})=>{Cc0=Cc0||Math.round(Ch*(k===.5?rnd(2.6,4,.1):rnd(1.2,2,.1)));const Cc=Math.round(Cc0*k);if(Cc<1.15*Ch)return null;const Cr=Ch/Cc,N=UA/Ch,e=eC(N,Cr),q=e*Ch*(Thi-Tci),Tho=Thi-q/Ch,Tco=Tci+q/Cc,Tho0=Thi-eC(N,Ch/Cc0)*(Thi-Tci),hv=k===.5?'halved':'doubled';return{
  ti:`Milk chiller with ${k===.5?'half':'twice'} the water`,
  st:R`A counterflow milk chiller has $UA=${UA}$ W/K. Milk ($C_h=${Ch}$ W/K) enters at ${Thi} °C; water enters at ${Tci} °C with $C_c=${Cc0}$ W/K. Using the same $UA$, find the milk and water outlet temperatures when the water flow rate is ${hv} ($C_c=${Cc}$ W/K).`,
@@ -1153,17 +1155,20 @@ VB['8-3']={r:()=>({UA:rnd(500,1000,5),Ch:rnd(200,350,1),k:pick([.5,2]),Thi:rnd(3
 
 /* attach: each level problem gets v() returning the same question with new numbers */
 for(const key in VB){const [i,k]=key.split('-').map(Number),O=LV[i].probs[k],V=VB[key];
- O.v=()=>{for(let t=0;t<800;t++){let x=null;try{x=V.b(V.r())}catch(e){x=null}if(x)return Object.assign({},O,x,{src:O.src+NEWN})}return O}}
+ O.v=()=>{for(let t=0;t<800;t++){let x=null;const pr=V.r();try{x=V.b(pr)}catch(e){x=null}if(x)return Object.assign({},O,x,{src:O.src+NEWN,_vp:{key,p:pr}})}return O}}
+const fromVP=vp=>{try{const [i,k]=vp.key.split('-').map(Number),O=LV[i].probs[k],x=VB[vp.key].b(JSON.parse(JSON.stringify(vp.p)));if(x)return Object.assign({},O,x,{src:O.src+NEWN,_vp:vp})}catch(e){}return null};
 
 /* ===== state and saving ===== */
 const KEY='heatquest-v1';
-let S={xp:0,lv:{},open:false,exam:null};
+let S={xp:0,lv:{},open:false,exam:null,res:{},lc:{}};
 let view={scr:'home',i:0};let run=null;
 const cloud={db:null,uid:null,owner:false,ok:false,writing:false,pending:false,t:0,seen:undefined,chain:Promise.resolve(),counts:null};
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const save=()=>{saveLocal();if(cloud.ok){clearTimeout(cloud.t);cloud.t=setTimeout(pushCloud,1500)}};
 async function pushCloud(){if(cloud.writing){cloud.pending=true;return}cloud.writing=true;try{await cloud.db.doc('data/users/'+cloud.uid+'/progress').set({s:JSON.stringify(S)})}catch(e){if(e&&e.code==='invalid_argument'){cloud.ok=false;chips()}}cloud.writing=false;if(cloud.pending){cloud.pending=false;pushCloud()}}
-function mergeS(r){if(!r||typeof r!=='object')return;S.xp=Math.max(S.xp||0,+r.xp||0);if(r.exam!=null)S.exam=Math.max(S.exam??0,+r.exam||0);for(const k in (r.lv||{})){const a=S.lv[k]||{},b=r.lv[k]||{};S.lv[k]={st:Math.max(a.st||0,+b.st||0),best:Math.max(a.best||0,+b.best||0),bonus:Math.max(a.bonus||0,+b.bonus||0)}}if(r.open)S.open=true}
+function mergeS(r){if(!r||typeof r!=='object')return;S.xp=Math.max(S.xp||0,+r.xp||0);if(r.exam!=null)S.exam=Math.max(S.exam??0,+r.exam||0);for(const k in (r.lv||{})){const a=S.lv[k]||{},b=r.lv[k]||{};S.lv[k]={st:Math.max(a.st||0,+b.st||0),best:Math.max(a.best||0,+b.best||0),bonus:Math.max(a.bonus||0,+b.bonus||0)}}if(r.open)S.open=true;
+ if(r.res&&typeof r.res==='object'){S.res=S.res||{};for(const k in r.res){const a=S.res[k],b=r.res[k];if(b&&typeof b==='object'&&(!a||(+b.t||0)>(+a.t||0)))S.res[k]=b}}
+ if(r.lc&&typeof r.lc==='object')S.lc=Object.assign({},r.lc,S.lc||{})}
 const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 async function initCloud(){try{const c=window.claude;if(!c||typeof c.use!=='function')return;const [db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const uid=await user.id();if(!uid)return;cloud.db=db;cloud.uid=uid;cloud.owner=!!(await user.isOwner());
  const snap=await wait(db.doc('data/users/'+uid+'/progress').get(),10000);
@@ -1198,7 +1203,7 @@ function drawMap(){const svg=$('#map');const W=svg.clientWidth||640;const n=LV.l
   if(!boss){for(let k=0;k<3;k++)s+=star(p[0]-16+k*16,p[1]+r+34,6,starsOf(i)>k)}else if(S.exam!=null)s+=`<text x="${p[0]}" y="${p[1]+r+36}" text-anchor="middle" font-size="13" fill="#ffd23f">best ${S.exam}%</text>`;
   s+='</g>'});
  svg.innerHTML=s;
- svg.querySelectorAll('.nd').forEach(g=>{const go=()=>{const i=+g.dataset.i;if(i===LV.length){if(S.open||prog>=LV.length)examIntro();else toast('Finish all nine levels, or open all levels below, to face the exam.')}else if(unlocked(i))openLevel(i);else toast('Finish level '+i+' first, or open all levels below.')};g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
+ svg.querySelectorAll('.nd').forEach(g=>{const go=()=>{const i=+g.dataset.i;if(i===LV.length){if(S.open||prog>=LV.length)examIntro();else toast('Finish all nine levels, or open all levels below, to face the exam.')}else if(unlocked(i))enterLevel(i);else toast('Finish level '+i+' first, or open all levels below.')};g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})}
 const mapRO=new ResizeObserver(()=>{if(view.scr==='home')drawMap()});mapRO.observe($('#map'));
 
 /* ===== screens ===== */
@@ -1206,13 +1211,13 @@ const app=$('#app');
 function setMini(m){$('#band').classList.toggle('mini',m);chips()}
 const nextLvl=()=>{let p=0;while(p<LV.length&&S.lv[p])p++;return p};
 function home(){view={scr:'home'};run=null;setMini(false);drawMap();const p=nextLvl();
- app.innerHTML=`<div class="hub"><button type="button" id="h-next" class="hot"><b>${p<LV.length?'Continue: level '+(p+1):'Face the final exam'}</b><span>${p<LV.length?SHORT[p]:'Four calculation questions and a theory bonus'}</span></button><button type="button" id="h-vault"><b>Formula vault</b><span>Every formula, and which method to use when</span></button><button type="button" id="h-lab"><b>Chart lab</b><span>All F and ε–NTU charts, with exact values to check your reading</span></button><button type="button" id="h-arena"><b>Practice arena</b><span>Full exam-style problems with new numbers each time</span></button></div>
+ app.innerHTML=`<div class="hub"><button type="button" id="h-next" class="hot"><b>${p<LV.length?'Continue: level '+(p+1):'Face the final exam'}</b><span>${p<LV.length?SHORT[p]+(S.res&&S.res[p]?' · '+resLabel(p):''):'Four calculation questions and a theory bonus'}</span></button><button type="button" id="h-vault"><b>Formula vault</b><span>Every formula, and which method to use when</span></button><button type="button" id="h-lab"><b>Chart lab</b><span>All F and ε–NTU charts, with exact values to check your reading</span></button><button type="button" id="h-arena"><b>Practice arena</b><span>Full exam-style problems with new numbers each time</span></button></div>
  ${audHTML()}
  <div class="howto"><div><b>Learn, then solve.</b> Each level teaches with diagrams and charts, then sets full exam problems. Every step carries marks, like your paper.</div><div><b>Marking.</b> Full marks on the first try, half after one wrong try or a hint. Each step then shows the working: equation, numbers, result. Every problem ends with a model answer laid out like the answer sheets. Lost marks? Press <b>↻ Same question, new numbers</b> to practise it again; your best attempt counts.</div><div><b>Bonus theory.</b> Written questions marked against key points, worth bonus marks only, as on your assessment. Type 13500, 1.35e4 or 1.35x10^4; answers within about 2 % count.</div><div><b>Stuck? Ask Claude.</b> Every step, learn card and theory question has an Ask Claude button. It opens Claude in a new tab with the problem and your question ready, using your own Claude account (a free one works).</div></div>
  <div class="row" style="margin-top:16px;justify-content:space-between"><button class="lnk" type="button" id="h-open">${S.open?'Lock levels in order again':'Open all levels (revision mode)'}</button><button class="lnk" type="button" id="h-reset" style="color:var(--hot)">Reset progress</button></div>
  <div class="pop" id="h-conf" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="h-conf-t" aria-describedby="h-conf-d"><h3 id="h-conf-t">Reset your progress?</h3><p id="h-conf-d">Are you sure you want to reset all your progress? You won't be able to restore it afterwards.</p><div class="row"><button type="button" class="btn hot" id="h-conf-yes">Yes, I'm sure</button><button type="button" class="btn ghost" id="h-conf-no">No, I don't want to</button></div></div></div>
  <p class="note">Your progress is saved in this browser on this device. Visits are counted anonymously (no cookies, no personal data). Tip: on a phone, use “Add to Home Screen” to install Heat Quest as an app.</p>`;
- $('#h-next').onclick=()=>{const q=nextLvl();q<LV.length?openLevel(q):examIntro()};
+ $('#h-next').onclick=()=>{const q=nextLvl();q<LV.length?enterLevel(q):examIntro()};
  $('#h-vault').onclick=vault;$('#h-lab').onclick=lab;$('#h-arena').onclick=arena;
  $('#h-open').onclick=()=>{S.open=!S.open;save();home()};
  const cf=$('#h-conf'),cy=$('#h-conf-yes'),cn=$('#h-conf-no'),rs=$('#h-reset');
@@ -1221,45 +1226,60 @@ function home(){view={scr:'home'};run=null;setMini(false);drawMap();const p=next
  cn.onclick=closeConf;
  cf.onclick=e=>{if(e.target===cf)closeConf()};
  cf.onkeydown=e=>{if(e.key==='Escape')closeConf()};
- cy.onclick=()=>{cf.hidden=true;S={xp:0,lv:{},open:false,exam:null};saveLocal();if(cloud.ok){clearTimeout(cloud.t);pushCloud()}home();toast('Progress reset')};
+ cy.onclick=()=>{cf.hidden=true;S={xp:0,lv:{},open:false,exam:null,res:{},lc:{}};saveLocal();if(cloud.ok){clearTimeout(cloud.t);pushCloud()}home();toast('Progress reset')};
  snap()}
 $('#back').onclick=home;
 const head=(t,sub)=>`<div class="lhead"><h2>${t}</h2><small>${sub||''}</small></div>`;
 const tabs=(i,on)=>`<div class="tabs"><button type="button" data-tab="learn" aria-pressed="${on==='learn'}">Learn</button><button type="button" data-tab="probs" aria-pressed="${on==='probs'}">Exam problems (${LV[i].probs.length})</button><button type="button" data-tab="th" aria-pressed="${on==='th'}">Bonus theory (${LV[i].th.length})</button></div>`;
-function wireTabs(i){app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;t==='learn'?openLevel(i):t==='probs'?startLevel(i):startTheory(i)})}
+function wireTabs(i){app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;t==='learn'?openLevel(i):t==='probs'?enterProbs(i):enterTheory(i)})}
 const figHTML=k=>FIG[k]?`<div class="fig">${FIG[k]()}</div>`:'';
 const plotHTML=k=>typeof k==='function'?`<div class="fig">${k()}</div>`:PLOT[k]?`<div class="fig">${PLOT[k]()}</div>`:'';
 
-function openLevel(i){view={scr:'level',i};setMini(true);gc('level-'+(i+1)+'-opened','Level '+(i+1)+' opened: '+LV[i].n);const Lv=LV[i];let c=0;const nC=Lv.learn.length+1;
+function openLevel(i){view={scr:'level',i};setMini(true);gc('level-'+(i+1)+'-opened','Level '+(i+1)+' opened: '+LV[i].n);const Lv=LV[i];const nC=Lv.learn.length+1;let c=Math.min(Math.max(+((S.lc||{})[i])||0,0),nC-1);const keep=()=>{S.lc=S.lc||{};S.lc[i]=c;save()};
  const draw=()=>{if(c<Lv.learn.length){const cd=Lv.learn[c];
-   app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+`<div class="dots">${Array.from({length:nC},(_,k)=>`<i class="${k<=c?'on':''}"></i>`).join('')}</div><article class="card"><h3>${tx(cd.h)}</h3>${cd.fig?figHTML(cd.fig):''}${cd.plot?plotHTML(cd.plot):''}${cd.b?`<p>${tx(cd.b)}</p>`:''}${(cd.f||[]).map(f=>`<div class="fx">${K(f,true)}</div>`).join('')}${cd.l?`<ul>${cd.l.map(x=>`<li>${tx(x)}</li>`).join('')}</ul>`:''}<div class="chs"></div>${cd.t?`<div class="tip"><b>Exam tip.</b> ${tx(cd.t)}</div>`:''}</article>`+nav();
+   app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+resBar(i)+`<div class="dots">${Array.from({length:nC},(_,k)=>`<i class="${k<=c?'on':''}"></i>`).join('')}</div><article class="card"><h3>${tx(cd.h)}</h3>${cd.fig?figHTML(cd.fig):''}${cd.plot?plotHTML(cd.plot):''}${cd.b?`<p>${tx(cd.b)}</p>`:''}${(cd.f||[]).map(f=>`<div class="fx">${K(f,true)}</div>`).join('')}${cd.l?`<ul>${cd.l.map(x=>`<li>${tx(x)}</li>`).join('')}</ul>`:''}<div class="chs"></div>${cd.t?`<div class="tip"><b>Exam tip.</b> ${tx(cd.t)}</div>`:''}</article>`+nav();
    if(cd.ch){const box=app.querySelector('.chs');cd.ch.forEach(k=>box.append(chart(k,{})))}
    app.querySelector('article.card').append(askEl(q=>cardPrompt(i,cd)+ASK_CARD+askQ(q),'e.g. Can you explain this with a simple example?'))}
-  else{app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+`<div class="dots">${Array.from({length:nC},()=>'<i class="on"></i>').join('')}</div><article class="card"><h3>Quick check</h3><p class="note">Not graded: just make sure the ideas stuck before the exam problems.</p><div id="qc"></div></article>`+nav();
+  else{app.innerHTML=head('Level '+(i+1)+' · '+Lv.n,Lv.s)+tabs(i,'learn')+resBar(i)+`<div class="dots">${Array.from({length:nC},()=>'<i class="on"></i>').join('')}</div><article class="card"><h3>Quick check</h3><p class="note">Not graded: just make sure the ideas stuck before the exam problems.</p><div id="qc"></div></article>`+nav();
    const qc=$('#qc');Lv.quick.forEach(q=>{const d=document.createElement('div');d.className='unit';qc.append(d);mcqUnit(d,q,'level',(p)=>{S.xp+=p?1:0;save();chips()})})}
   wireTabs(i);
-  $('#lp').onclick=()=>{c--;draw();scrollTo(0,0)};$('#ln').onclick=()=>{if(c<nC-1){c++;draw();scrollTo(0,0)}else startLevel(i)}};
- const nav=()=>`<div class="nav"><button type="button" class="btn ghost" id="lp" ${c?'':'disabled'}>← Previous</button><span class="note">${c<Lv.learn.length?'Card '+(c+1)+' of '+Lv.learn.length:'Quick check'}</span>${c<nC-1?'<button type="button" class="btn" id="ln">Next →</button>':'<button type="button" class="btn hot" id="ln">Start the exam problems →</button>'}</div>`;
+  $('#lp').onclick=()=>{c--;keep();draw();scrollTo(0,0)};$('#ln').onclick=()=>{if(c<nC-1){c++;keep();draw();scrollTo(0,0)}else enterProbs(i)};const rg=$('#rs-go');if(rg)rg.onclick=()=>resumeLevel(i)};
+ const nav=()=>`<div class="nav"><button type="button" class="btn ghost" id="lp" ${c?'':'disabled'}>← Previous</button><span class="note">${c<Lv.learn.length?'Card '+(c+1)+' of '+Lv.learn.length:'Quick check'}</span>${c<nC-1?'<button type="button" class="btn" id="ln">Next →</button>':(S.res&&S.res[i]?'<button type="button" class="btn hot" id="ln">Continue the exam problems →</button>':'<button type="button" class="btn hot" id="ln">Start the exam problems →</button>')}</div>`;
  draw();scrollTo(0,0);snap()}
 
-function startLevel(i){run={mode:'level',i,items:[...LV[i].probs.map(P=>({k:'p',P})),...LV[i].th.map(Q=>({k:'t',Q}))],k:0,pts:0,max:0,b:0,bmax:0,miss:[]};playNext()}
+const lvItems=i=>[...LV[i].probs.map(P=>({k:'p',P})),...LV[i].th.map(Q=>({k:'t',Q}))];
+function startLevel(i){run={mode:'level',i,items:lvItems(i),k:0,pts:0,max:0,b:0,bmax:0,miss:[],cur:null};playNext()}
+function persist(){const r=run;if(!r||r.mode!=='level'||r.thOnly)return;S.res=S.res||{};S.res[r.i]={k:r.k,pts:r.pts,max:r.max,b:r.b,bmax:r.bmax,miss:r.miss,cur:r.cur||null,t:Date.now()};save()}
+function resumeLevel(i){const sv=S.res&&S.res[i],items=lvItems(i);if(!sv||!(sv.k>=0&&sv.k<items.length))return startLevel(i);gc('level-'+(i+1)+'-opened','Level '+(i+1)+' opened: '+LV[i].n);view={scr:'level',i};setMini(true);run={mode:'level',i,items,k:sv.k,pts:+sv.pts||0,max:+sv.max||0,b:+sv.b||0,bmax:+sv.bmax||0,miss:Array.isArray(sv.miss)?sv.miss:[],cur:sv.cur||null};playNext();toast('Picked up where you left off')}
+const enterProbs=i=>S.res&&S.res[i]?resumeLevel(i):startLevel(i);
+const enterLevel=i=>S.res&&S.res[i]?resumeLevel(i):openLevel(i);
+const enterTheory=i=>{const sv=S.res&&S.res[i];sv&&sv.k>=LV[i].probs.length?resumeLevel(i):startTheory(i)};
+const resLabel=i=>{const sv=S.res&&S.res[i];if(!sv)return '';const nP=LV[i].probs.length;return sv.k<nP?`question ${sv.k+1} of ${nP}`:`bonus theory ${sv.k-nP+1} of ${LV[i].th.length}`};
+const resBar=i=>S.res&&S.res[i]?`<div class="resume"><span>You stopped at <b>${resLabel(i)}</b> of this level's exam problems.</span><button type="button" class="btn hot" id="rs-go">Continue where I left off →</button></div>`:'';
 function startTheory(i){run={mode:'level',i,items:LV[i].th.map(Q=>({k:'t',Q})),k:0,pts:0,max:0,b:0,bmax:0,miss:[],thOnly:true};playNext()}
-function playNext(){const r=run;scrollTo(0,0);if(r.k>=r.items.length)return finish();const it=r.items[r.k];
+function playNext(){const r=run;scrollTo(0,0);if(r.k>=r.items.length)return finish();const it=r.items[r.k];const pre=r.cur;r.cur=null;
  const nP=r.items.filter(x=>x.k==='p').length,idx=r.items.slice(0,r.k+1).filter(x=>x.k===it.k).length;
  const title=r.mode==='level'?'Level '+(r.i+1)+' · '+LV[r.i].n:r.mode==='exam'?'Final exam':'Practice arena';
  app.innerHTML=head(title,r.mode==='level'?LV[r.i].s:r.mode==='exam'?'One try per answer · no hints':'')+(r.mode==='level'?tabs(r.i,it.k==='p'?'probs':'th'):'')+`<div class="qmeta"><span>${it.k==='p'?'Question '+idx+' of '+nP:'Bonus theory '+idx+' of '+(r.items.length-nP)}</span><span id="qm">${r.pts} / ${r.max} marks${r.b?' · +'+r.b+' bonus':''}</span></div><div class="bar"><i style="width:${100*r.k/r.items.length}%"></i></div><div id="stage"></div>`;
  if(r.mode==='level')wireTabs(r.i);
- const after=()=>{const nx=document.createElement('div');nx.className='nav';nx.style.marginTop='14px';nx.innerHTML=`<span></span><button type="button" class="btn hot" id="nx">${r.k<r.items.length-1?(r.items[r.k+1].k==='t'&&it.k==='p'?'Bonus theory round →':'Next question →'):'See results →'}</button>`;$('#stage').append(nx);$('#nx').onclick=()=>{r.k++;playNext()}};
- if(it.k==='p'){const pc=document.createElement('div');$('#stage').append(pc);let counted=false,best=0,m0=0;
+ const after=()=>{const nx=document.createElement('div');nx.className='nav';nx.style.marginTop='14px';nx.innerHTML=`<span></span><button type="button" class="btn hot" id="nx">${r.k<r.items.length-1?(r.items[r.k+1].k==='t'&&it.k==='p'?'Bonus theory round →':'Next question →'):'See results →'}</button>`;$('#stage').append(nx);$('#nx').onclick=()=>{r.k++;r.cur=null;playNext()}};
+ if(it.k==='p'){const pc=document.createElement('div');$('#stage').append(pc);const c0=pre&&pre.kind==='p'?pre:null;let counted=c0?!!c0.counted:false,best=c0?+c0.best||0:0,m0=c0?+c0.m0||0:0;
+  r.cur={kind:'p',vp:null,counted,best,m0,rec:{su:null,st:[]}};
   const updQM=()=>{const e=$('#qm');if(e)e.textContent=`${Math.round(r.pts*2)/2} / ${r.max} marks${r.b?' · +'+r.b+' bonus':''}`};
-  const show=P=>{pc.innerHTML='';renderProblem(P,pc,r.mode,(p,m)=>{if(!counted){counted=true;m0=m;best=p;r.pts+=p;r.max+=m;if(p<m*.7)r.miss.push(it.P.ti);after()}else{const sc=Math.round(p/m*m0*2)/2;if(sc>best){r.pts+=sc-best;best=sc;if(sc>=m0*.7)r.miss=r.miss.filter(t=>t!==it.P.ti)}}updQM()},(p)=>{S.xp+=p;save();chips();mark(true)},r.mode!=='exam'&&it.P.v?()=>{show(it.P.v());gc('new-numbers','Same question, new numbers');pc.scrollIntoView({block:'start'})}:null)};
-  show(it.P)}
- else renderTheory(it.Q,$('#stage'),(b,bm)=>{r.b+=b;r.bmax+=bm;S.xp+=b;save();chips();mark(true);after()},r.mode);
+  const show=(P,rs)=>{pc.innerHTML='';r.cur.vp=P._vp||null;r.cur.rec=rs||{su:null,st:[]};persist();
+   renderProblem(P,pc,r.mode,(p,m)=>{if(!counted){counted=true;m0=m;best=p;r.pts+=p;r.max+=m;if(p<m*.7)r.miss.push(it.P.ti)}else{const sc=Math.round(p/m*m0*2)/2;if(sc>best){r.pts+=sc-best;best=sc;if(sc>=m0*.7)r.miss=r.miss.filter(t=>t!==it.P.ti)}}Object.assign(r.cur,{counted,best,m0});if(!$('#nx'))after();persist();updQM()},(p)=>{S.xp+=p;save();chips();mark(true)},r.mode!=='exam'&&it.P.v?()=>{show(it.P.v());gc('new-numbers','Same question, new numbers');pc.scrollIntoView({block:'start'})}:null,rs,rec=>{r.cur.rec=rec;persist()});
+   if(counted&&!$('#nx'))after();
+   if(rs){const u=pc.querySelectorAll('.units > .unit');if(u.length>1)u[u.length-1].scrollIntoView({block:'center'})}};
+  let P0=it.P,rs0=null;if(c0){if(c0.vp){const V=fromVP(c0.vp);if(V){P0=V;rs0=c0.rec||null}}else rs0=c0.rec||null}
+  show(P0,rs0)}
+ else{const c0=pre&&pre.kind==='t'?pre:null;r.cur={kind:'t',ans:c0&&typeof c0.ans==='string'?c0.ans:'',rev:!!(c0&&c0.rev),ticks:c0&&Array.isArray(c0.ticks)?c0.ticks:[],scored:!!(c0&&c0.scored)};persist();
+  renderTheory(it.Q,$('#stage'),(b,bm,rs)=>{if(!rs){r.b+=b;r.bmax+=bm;S.xp+=b;save();chips();mark(true)}r.cur.scored=true;persist();after()},r.mode,r.cur,st=>{Object.assign(r.cur,st);persist()})}
  snap()}
 
 function finish(){const r=run,pct=r.max?r.pts/r.max:0,st=r.max?(pct>=.9?3:pct>=.7?2:pct>=.4?1:0):0;
  if(r.mode==='level'){const o=S.lv[r.i]||{};if(r.thOnly)S.lv[r.i]=Object.assign({st:0,best:0},o,{bonus:Math.max(r.b,o.bonus||0)});else S.lv[r.i]={st:Math.max(st,o.st||0),best:Math.max(Math.round(pct*100),o.best||0),bonus:Math.max(r.b,o.bonus||0)}}
  if(r.mode==='exam')S.exam=Math.max(Math.round(pct*100),S.exam||0);
+ if(r.mode==='level'&&!r.thOnly&&S.res)delete S.res[r.i];
  if(r.mode==='level'&&!r.thOnly)gc('level-'+(r.i+1)+'-finished','Level '+(r.i+1)+' finished: '+LV[r.i].n);if(r.mode==='exam')gc('exam-finished','Final exam finished');
  save();chips();
  const stars=`<svg viewBox="0 0 120 40" aria-label="${st} of 3 stars">${[0,1,2].map(k=>{let p='';for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,rr=j%2?7:16;p+=(j?'L':'M')+(20+k*40+rr*Math.cos(a)).toFixed(1)+' '+(21+rr*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${st>k?'var(--hot)':'var(--line)'}"/>`}).join('')}</svg>`;
@@ -1312,29 +1332,31 @@ const work=st=>{if(!st.f)return '';const i=eqAt(st.f);let s=i>0?st.f.slice(0,i)+
 const LET='abcdefghijklmnop';
 const totalMarks=P=>1+P.steps.reduce((a,s)=>a+s.m,0);
 function modelHTML(P){return `<div class="model"><h4>Model answer (exam write-up)</h4><div class="sec">KNOWN</div><p>${tx(P.st)}</p><div class="sec">FIND</div><ol>${P.find.map(f=>`<li>${tx(f)}</li>`).join('')}</ol><div class="sec">SCHEMATIC</div><div class="fig">${P.sch()}</div><div class="sec">ASSUMPTIONS</div><ol>${P.as.map(a=>`<li>${tx(a)}</li>`).join('')}</ol>${P.pr?`<div class="sec">PROPERTIES</div><p>${tx(P.pr)}</p>`:''}<div class="sec">ANALYSIS</div>${P.steps.map((s,j)=>`<p><b>(${LET[j]}) ${tx(s.t)}</b></p>${s.mc?`<p>${s.mc[0]==='above'?'The average curve lies above the local curve, same shape.':tx(s.mc[0])}</p>`:work(s)}${s.w?`<p class="note">${tx(s.w)}</p>`:''}`).join('')}${P.plot?plotHTML(P.plot):''}<div class="sec">COMMENTS</div><p>${tx(P.cm||'')}</p></div>`}
-function renderProblem(P,box,mode,done,onStep,regen){
+function renderProblem(P,box,mode,done,onStep,regen,pre,onRec){
  const canRe=!!regen&&mode!=='exam';
  const reBtn=()=>{const b=document.createElement('button');b.type='button';b.className='btn retry';b.textContent='↻ Same question, new numbers';b.onclick=()=>regen();return b};const card=document.createElement('div');card.className='card';box.append(card);
  const tm=totalMarks(P);
  card.innerHTML=`<div class="ptag">${esc(P.src)} · ${tm} marks</div><h3>${tx(P.ti)}</h3><div class="given">${tx(P.st)}</div><div class="fig">${P.sch()}</div><div class="find"><b>Find:</b><ol>${P.find.map(f=>`<li>${tx(f)}</li>`).join('')}</ol></div><div class="units"></div>`;
- const units=card.querySelector('.units');let got=0,k=-1;
- const next=()=>{k++;if(k===0)return setupUnit(units,P,p=>{got+=p;onStep(p);if(P.pr){const d=document.createElement('div');d.className='props';d.innerHTML=`<b>Properties:</b> ${tx(P.pr)}`;units.append(d)}next()});
+ const units=card.querySelector('.units');let got=0,k=-1;const rec={su:null,st:[]};
+ const next=()=>{k++;if(k===0)return setupUnit(units,P,(p,rs)=>{got+=p;rec.su=p;if(!rs){onStep(p);if(onRec)onRec(rec)}if(P.pr){const d=document.createElement('div');d.className='props';d.innerHTML=`<b>Properties:</b> ${tx(P.pr)}`;units.append(d)}next()},pre&&pre.su!=null?pre.su:null);
   const j=k-1;if(j>=P.steps.length){const e=document.createElement('div');e.className='unit';e.innerHTML=`${P.plot?plotHTML(P.plot):''}<p><b>Comments.</b> ${tx(P.cm||'')}</p><div class="row"><button type="button" class="btn ghost" data-a="mod">Show the full model answer</button></div><div class="mod"></div>`;units.append(e);if(canRe&&mode==='level'&&got<tm)e.querySelector('.row').append(reBtn());const mb=e.querySelector('[data-a=mod]'),md=e.querySelector('.mod');mb.onclick=()=>{if(md.innerHTML){md.innerHTML='';mb.textContent='Show the full model answer'}else{md.innerHTML=modelHTML(P);mb.textContent='Hide the model answer'}};done(got,tm);return}
-  stepUnit(units,P.steps[j],j,mode,(p,el)=>{got+=p;onStep(p);if(canRe&&p<P.steps[j].m&&el){const w=document.createElement('div');w.className='rtry';w.innerHTML='<span class="note">Lost marks here? Practise the same question with new numbers:</span>';w.append(reBtn());el.insertBefore(w,el.querySelector('.clask'))}next()},P)};
+  const ps=pre&&pre.st&&pre.st[j]?pre.st[j]:null;
+  stepUnit(units,P.steps[j],j,mode,(p,el,info)=>{got+=p;rec.st[j]=Object.assign({p},info||{});if(!ps){onStep(p);if(onRec)onRec(rec)}if(canRe&&p<P.steps[j].m&&el){const w=document.createElement('div');w.className='rtry';w.innerHTML='<span class="note">Lost marks here? Practise the same question with new numbers:</span>';w.append(reBtn());el.insertBefore(w,el.querySelector('.clask'))}next()},P,ps)};
  next()}
-function setupUnit(box,P,cb){const d=document.createElement('div');d.className='unit';const items=[R`Schematic with all the given values (and a $T$–$x$ sketch for exchangers)`,...P.as];
+function setupUnit(box,P,cb,pre){const d=document.createElement('div');d.className='unit';const items=[R`Schematic with all the given values (and a $T$–$x$ sketch for exchangers)`,...P.as];
  d.innerHTML=`<div class="shead"><b>Set-up: schematic and assumptions</b><span class="mkb">1 mark</span></div><p class="note" style="margin:6px 0">On your paper, draw the schematic and list your assumptions, as the answer sheets do. Then reveal the model list and tick what you wrote.</p><div class="row"><button type="button" class="btn" data-a="rev">Reveal model assumptions</button></div><div class="chk" hidden>${items.map((a,i)=>`<label><input type="checkbox" id="su${i}${rid()}"><span>${tx(a)}</span></label>`).join('')}</div><div class="row" hidden><button type="button" class="btn hot" data-a="mk">Mark my set-up</button></div><div class="fb"></div>`;
  box.append(d);const ch=d.querySelector('.chk'),rw=d.querySelectorAll('.row')[1];
  d.querySelector('[data-a=rev]').onclick=e=>{e.target.disabled=true;ch.hidden=false;rw.hidden=false};
- d.querySelector('[data-a=mk]').onclick=e=>{e.target.disabled=true;const n=[...ch.querySelectorAll('input')].filter(x=>x.checked).length,f=n/items.length,p=f>=.6?1:f>0?.5:0;ch.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=d.querySelector('.fb');fb.className='fb '+(p===1?'ok':'no');fb.innerHTML=`<b>${p} / 1 mark</b>${p<1?'Examiners give this mark for a clear schematic plus the main assumptions. Keep the list above in mind.':'Good set-up.'}`;cb(p)}}
-function stepUnit(box,st,j,mode,cb,P){const d=document.createElement('div');d.className='unit';const id='in'+rid();
+ d.querySelector('[data-a=mk]').onclick=e=>{e.target.disabled=true;const n=[...ch.querySelectorAll('input')].filter(x=>x.checked).length,f=n/items.length,p=f>=.6?1:f>0?.5:0;ch.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=d.querySelector('.fb');fb.className='fb '+(p===1?'ok':'no');fb.innerHTML=`<b>${p} / 1 mark</b>${p<1?'Examiners give this mark for a clear schematic plus the main assumptions. Keep the list above in mind.':'Good set-up.'}`;cb(p)};
+ if(pre!=null){d.querySelector('[data-a=rev]').disabled=true;ch.hidden=false;rw.hidden=false;d.querySelector('[data-a=mk]').disabled=true;ch.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=d.querySelector('.fb');fb.className='fb '+(pre===1?'ok':'no');fb.innerHTML=`<b>${pre} / 1 mark</b>${pre<1?'Examiners give this mark for a clear schematic plus the main assumptions.':'Good set-up.'}`;cb(pre,true)}}
+function stepUnit(box,st,j,mode,cb,P,ps){const d=document.createElement('div');d.className='unit';const id='in'+rid();
  d.innerHTML=`<div class="shead"><b>(${LET[j]}) ${tx(st.t)}</b><span class="mkb">${st.m} mark${st.m>1?'s':''}</span></div><div class="chartslot"></div>`+(st.mc?'':`<div class="row" style="margin-top:8px"><input id="${id}" inputmode="text" autocomplete="off" aria-label="Your answer"><span class="u">${st.u||''}</span><button type="button" class="btn" data-a="chk">Check</button>${mode!=='exam'&&st.h?'<button type="button" class="btn ghost" data-a="hint">Hint</button>':''}${mode!=='exam'?'<button type="button" class="lnk" data-a="show">Show working</button>':''}</div><div class="hintx"></div><div class="fb"></div>`);
  box.append(d);if(st.ch)d.querySelector('.chartslot').append(chart(st.ch.k,st.ch));
  let fin=false;const ask=askEl(q=>stepPrompt(P,j,fin)+(fin?ASK_DONE:ASK_TODO)+askQ(q),'e.g. Why is this formula used here?');if(mode==='exam')ask.hidden=true;
- const cb0=cb;cb=p=>{fin=true;ask.hidden=false;cb0(p,d)};
- if(st.mc){const o={q:'',o:st.mc,why:st.w||'',sk:st.mc[0]==='above',skm:st.skm};mcqUnit(d,o,mode,p=>cb(p?(p===10?st.m:st.m/2):0),true);d.append(ask);return}
+ const cb0=cb;cb=(p,info)=>{fin=true;ask.hidden=false;cb0(p,d,info)};
+ if(st.mc){const o={q:'',o:st.mc,why:st.w||'',sk:st.mc[0]==='above',skm:st.skm};mcqUnit(d,o,mode,p=>cb(p?(p===10?st.m:st.m/2):0,{ok:p>0}),true,ps?(ps.p>=st.m?10:ps.p>0?5:0):null);d.append(ask);return}
  const inp=d.querySelector('input'),fb=d.querySelector('.fb');let tries=0,hinted=false,over=false;
- const end=(p,ok,msg)=>{over=true;inp.disabled=true;d.querySelectorAll('[data-a]').forEach(b=>b.disabled=true);fb.className='fb '+(ok?'ok':'no');fb.innerHTML=`<b>${msg} · ${p} / ${st.m}</b>${work(st)||'Answer: '+fm(st.a)}${st.w?`<div class="note">${tx(st.w)}</div>`:''}`;cb(p)};
+ const end=(p,ok,msg)=>{over=true;inp.disabled=true;d.querySelectorAll('[data-a]').forEach(b=>b.disabled=true);fb.className='fb '+(ok?'ok':'no');fb.innerHTML=`<b>${msg} · ${p} / ${st.m}</b>${work(st)||'Answer: '+fm(st.a)}${st.w?`<div class="note">${tx(st.w)}</div>`:''}`;cb(p,{ok,msg,val:inp.value})};
  const chk=()=>{if(over)return;const v=parseNum(inp.value);if(!isFinite(v)){fb.className='fb no';fb.innerHTML='<b>Type a number first.</b>';return}tries++;
   if(near(v,st)){const full=tries===1&&!hinted;end(full?st.m:st.m/2,true,tries===1?'Correct':'Correct on try '+tries);return}
   let why='Not quite.';if(near(-v,st))why='The size is right; check the sign.';else if(near(v*1000,st)||near(v/1000,st))why='Off by a factor of 1000: check W vs kW, or mm vs m.';else if(st.a!==0&&Math.abs(v/st.a-1)<.12)why='Close. Check rounding or a property value.';
@@ -1342,18 +1364,24 @@ function stepUnit(box,st,j,mode,cb,P){const d=document.createElement('div');d.cl
  d.querySelector('[data-a=chk]').onclick=chk;inp.addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
  const hb=d.querySelector('[data-a=hint]');if(hb)hb.onclick=()=>{hinted=true;const h=d.querySelector('.hintx');h.style.display='block';h.innerHTML=tx(st.h);hb.disabled=true};
  const sb=d.querySelector('[data-a=show]');if(sb)sb.onclick=()=>end(0,false,'Working');
- d.append(ask);if(j>0)inp.focus({preventScroll:true})}
-function mcqUnit(d,it,mode,cb,inStep){const idx=it.o.map((_,k)=>k).sort(()=>Math.random()-.5);let tries=0,over=false;const w=document.createElement('div');
+ d.append(ask);if(ps){inp.value=ps.val!=null?ps.val:'';end(+ps.p||0,!!ps.ok,ps.msg||'Working');return}if(j>0)inp.focus({preventScroll:true})}
+function mcqUnit(d,it,mode,cb,inStep,pre){const idx=it.o.map((_,k)=>k).sort(()=>Math.random()-.5);let tries=0,over=false;const w=document.createElement('div');
  w.innerHTML=`${it.q?`<div class="ask">${tx(it.q)}</div>`:''}<div class="opts${it.sk?' sk':''}" style="margin-top:8px">${idx.map(k=>`<button type="button" data-k="${k}">${it.sk?sketch(it.o[k],it.skm):tx(it.o[k])}</button>`).join('')}</div><div class="fb"></div>`;d.append(w);
  const fb=w.querySelector('.fb');
  w.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(over||b.disabled)return;const k=+b.dataset.k;tries++;
   if(k===0){b.classList.add('ok');over=true;fb.className='fb ok';fb.innerHTML=`<b>Correct</b>${tx(it.why)}`;w.querySelectorAll('.opts button').forEach(x=>x.disabled=true);cb(tries===1?10:5)}
-  else{b.classList.add('no');b.disabled=true;if(mode==='exam'||tries>=2){over=true;w.querySelector('.opts button[data-k="0"]').classList.add('ok');fb.className='fb no';fb.innerHTML=`<b>Not quite</b>${tx(it.why)}`;w.querySelectorAll('.opts button').forEach(x=>x.disabled=true);cb(0)}else{fb.className='fb no';fb.innerHTML='<b>Not quite. One more try.</b>'}}})}
-function renderTheory(Q,box,done,mode){const card=document.createElement('div');card.className='card';box.append(card);const id='ta'+rid();
+  else{b.classList.add('no');b.disabled=true;if(mode==='exam'||tries>=2){over=true;w.querySelector('.opts button[data-k="0"]').classList.add('ok');fb.className='fb no';fb.innerHTML=`<b>Not quite</b>${tx(it.why)}`;w.querySelectorAll('.opts button').forEach(x=>x.disabled=true);cb(0)}else{fb.className='fb no';fb.innerHTML='<b>Not quite. One more try.</b>'}}});
+ if(pre!=null){over=true;w.querySelector('.opts button[data-k="0"]').classList.add('ok');w.querySelectorAll('.opts button').forEach(x=>x.disabled=true);fb.className='fb '+(pre>0?'ok':'no');fb.innerHTML=`<b>${pre>0?'Correct':'Not quite'}</b>${tx(it.why)}`;cb(pre)}}
+function renderTheory(Q,box,done,mode,pre,onSt){const card=document.createElement('div');card.className='card';box.append(card);const id='ta'+rid();
  card.innerHTML=`<div class="ptag">Bonus theory · up to ${Q.p.length} bonus marks</div><h3>Bonus question</h3><div class="given">${tx(Q.q)}</div><label for="${id}" class="note">Write your answer as you would on the paper (not marked automatically):</label><textarea id="${id}" rows="7"></textarea><div class="row"><button type="button" class="btn" data-a="rev">Reveal the marking points</button></div><div class="tm" hidden><p style="margin-top:12px"><b>Marking points.</b> Tick each one your answer covered (1 bonus mark each):</p>${Q.fig?figHTML(Q.fig):''}${Q.plot?plotHTML(Q.plot):''}<div class="chk">${Q.p.map((p,i)=>`<label><input type="checkbox" id="${id}c${i}"><span>${tx(p)}</span></label>`).join('')}</div><div class="row"><button type="button" class="btn hot" data-a="mk">Score my answer</button></div><div class="fb"></div></div>`;
- const tm=card.querySelector('.tm');card.querySelector('[data-a=rev]').onclick=e=>{e.target.disabled=true;tm.hidden=false};
- card.querySelector('[data-a=mk]').onclick=e=>{e.target.disabled=true;const n=[...tm.querySelectorAll('input')].filter(x=>x.checked).length;tm.querySelectorAll('input').forEach(x=>x.disabled=true);const fb=tm.querySelector('.fb');fb.className='fb '+(n>=Q.p.length-1?'ok':'no');fb.innerHTML=`<b>+${n} bonus mark${n===1?'':'s'}</b>${n<Q.p.length?'Add the unticked points to your notes: those are the marks you would lose.':'Complete answer.'}`;ask.hidden=false;done(n,Q.p.length)}
- const ans=card.querySelector('textarea'),ask=askEl(q=>{const a=ans.value.trim();return thPrompt(Q,!tm.hidden,a)+(a?ASK_THA:ASK_TH)+askQ(q)},'e.g. Is my answer enough for full marks?');if(mode==='exam')ask.hidden=true;card.append(ask)}
+ const tm=card.querySelector('.tm'),ans=card.querySelector('textarea'),rb=card.querySelector('[data-a=rev]'),mb=card.querySelector('[data-a=mk]');
+ const reveal=()=>{rb.disabled=true;tm.hidden=false};
+ rb.onclick=()=>{reveal();if(onSt)onSt({rev:true,ans:ans.value})};
+ let tmr=0;ans.addEventListener('input',()=>{if(onSt){clearTimeout(tmr);tmr=setTimeout(()=>onSt({ans:ans.value}),400)}});
+ const score=rs=>{mb.disabled=true;const bx=[...tm.querySelectorAll('input')],n=bx.filter(x=>x.checked).length;bx.forEach(x=>x.disabled=true);const fb=tm.querySelector('.fb');fb.className='fb '+(n>=Q.p.length-1?'ok':'no');fb.innerHTML=`<b>+${n} bonus mark${n===1?'':'s'}</b>${n<Q.p.length?'Add the unticked points to your notes: those are the marks you would lose.':'Complete answer.'}`;ask.hidden=false;if(onSt&&!rs){clearTimeout(tmr);onSt({ans:ans.value,ticks:bx.map(x=>x.checked)})}done(n,Q.p.length,rs)};
+ mb.onclick=()=>score(false);
+ const ask=askEl(q=>{const a=ans.value.trim();return thPrompt(Q,!tm.hidden,a)+(a?ASK_THA:ASK_TH)+askQ(q)},'e.g. Is my answer enough for full marks?');if(mode==='exam')ask.hidden=true;card.append(ask);
+ if(pre){ans.value=pre.ans||'';if(pre.rev||pre.scored)reveal();if(pre.scored){[...tm.querySelectorAll('input')].forEach((x,i)=>x.checked=!!(pre.ticks||[])[i]);score(true)}}}
 
 /* ===== charts ===== */
 function chart(kind,o){o=o||{};const C=CH[kind];const box=document.createElement('div');box.className='chartbox';
